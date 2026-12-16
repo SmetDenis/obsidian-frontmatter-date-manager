@@ -50,6 +50,7 @@ The heart of the plugin. Flow for an automatic edit:
 ```
 vault 'modify' event
   -> guards (automaticDatesAllowed(): switch on and not paused? is a TFile?)
+  -> snapshot the pending Obsidian Sync hash for this file, if available
   -> recentlyCreated? remember it for the new-file window (even mid-bulk)
   -> not bulkRunning?
   -> per-file debounce (MODIFY_DEBOUNCE_MS = 2000ms)   [src/constants.ts]
@@ -62,6 +63,8 @@ vault 'modify' event
           trackExcalidraw is off), filter rules, empty file, then SHA-256 hash
           vs cache - returns a typed { ignored, reason } the manual command
           turns into a per-cause notice (ignoreReasonToNotice)
+       -> automatic pass matches the incoming SHA-256 of the full file?
+          cache the tracked content and stop without stamping the note
        -> getWriteBlock(): 'markdown' (a dirty Markdown leaf of this file) or
           'excalidraw-busy' (a drawing mid-save; short-lived)
           -> defer the whole pass (no write, no hash refresh), reschedule
@@ -77,7 +80,8 @@ vault 'modify' event
        -> processFrontMatter() writes ONLY changed keys (no write options),
           through writePath() on the live frontmatter; a callback that
           writes nothing throws NothingWritten, so the note is not
-          re-serialized
+          re-serialized. An incoming Sync revision that overtakes a queued
+          automatic write also cancels that stale write
        -> store lastPluginWriteMtime, re-hash file, mark cache dirty
        -> debounced flush to hash-cache.json
 ```
