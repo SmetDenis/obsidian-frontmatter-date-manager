@@ -241,7 +241,7 @@ No. By default, change detection only looks at the note body - only changes belo
 
 > Will syncing (iCloud / Obsidian Sync / Dropbox) cause false timestamps?
 
-No. The plugin compares file content via SHA-256 hashing. If a sync service rewrites a file without changing its content, the hash matches and no timestamp is updated. Enabled by default.
+With the default change detection, rewriting a file without changing the tracked content leaves its dates alone. For Obsidian Sync, the plugin also checks whether the entire file matches an incoming revision. An exact match updates only the local cache. Enable automatic dates on the device where you edit if you want those edits timestamped. Local edits, merges that differ from the download, and transfers the plugin cannot identify go through the usual change detection.
 
 > I renamed or moved a note. Does the plugin lose track of it?
 

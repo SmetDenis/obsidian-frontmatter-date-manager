@@ -64,6 +64,20 @@ export interface HashCacheEntry {
   lastAccessed: number;
 }
 
+// Only the two fields needed while Obsidian Sync applies a revision.
+interface SyncState {
+  syncingPath: string | null;
+  newServerFiles: {
+    path: string;
+    hash: string;
+    deleted?: boolean;
+    folder?: boolean;
+  }[];
+}
+
+// Cancel a queued write without caching the superseded snapshot.
+class SupersededBySync extends Error {}
+
 // Why shouldFileBeIgnored skipped a file. Carried up to the manual command so
 // the user sees the actual cause instead of a one-size "ignored by settings"
 // notice (issue #15: the shared text implied a configurable exclusion where
@@ -230,6 +244,10 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
   // downgrade a manual retry into automatic work that the master switch drops.
   private manualPending = new Set<string>();
   private processingFiles = new Set<string>();
+  // The pending Sync entry disappears before the per-file debounce runs.
+  // Keep only its digest, keyed by file identity so a replacement at the
+  // same path cannot inherit it.
+  private incomingSyncHashes = new WeakMap<TFile, string>();
   // Tracks the mtime set by the last plugin write per file.
   // Used to detect self-triggered modify events (processFrontMatter fires modify
   // after writing). Checked before shouldFileBeIgnored to avoid unnecessary
@@ -696,9 +714,42 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     return result.join('\n');
   }
 
+  // Vault.modify has no public origin flag. In Obsidian 1.15.1 Sync keeps
+  // the current download in newServerFiles until the adapter has emitted
+  // modify. Capture it synchronously. An upload also sets syncingPath, so
+  // neither that path alone nor a recent mtime proves a download.
+  private incomingSyncHash(path: string): string | undefined {
+    try {
+      const app = this.app as unknown as {
+        internalPlugins?: {
+          getPluginById(
+            id: string,
+          ): { enabled: boolean; instance?: SyncState } | null;
+        };
+      };
+      const sync = app.internalPlugins?.getPluginById('sync');
+      if (!sync?.enabled) return;
+      const state = sync.instance;
+      if (state?.syncingPath !== path || !Array.isArray(state.newServerFiles))
+        return;
+      const entry = state.newServerFiles.find((item) => item.path === path);
+      if (
+        entry &&
+        !entry.deleted &&
+        !entry.folder &&
+        typeof entry.hash === 'string'
+      ) {
+        return entry.hash;
+      }
+    } catch {
+      // Internal API unavailable or changed. Keep ordinary edit detection.
+    }
+    return undefined;
+  }
+
   async shouldFileBeIgnored(
     file: TFile,
-    options?: { skipHashCheck?: boolean },
+    options?: { skipHashCheck?: boolean; incomingHash?: string },
   ): Promise<
     | { ignored: true; reason: IgnoreReason }
     | { ignored: false; fileContent: string }
@@ -739,7 +790,8 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     }
 
     // All path-based checks passed - now read the file
-    const fileContent = (await this.app.vault.read(file)).trim();
+    const raw = await this.app.vault.read(file);
+    const fileContent = raw.trim();
 
     if (fileContent.length === 0) {
       return { ignored: true, reason: 'empty' };
@@ -758,6 +810,17 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
 
     if (!options?.skipHashCheck && this.isContentUnchanged(file, fileContent)) {
       this.log('Ignoring file - SHA is the same');
+      return { ignored: true, reason: 'unchanged' };
+    }
+
+    // Sync hashes the entire file, including frontmatter and trailing
+    // whitespace. A local save or conflict merge can share the same path
+    // and mtime. Only the exact incoming revision becomes the baseline.
+    if (
+      options?.incomingHash &&
+      this.hashString(raw) === options.incomingHash
+    ) {
+      await this.populateCacheForFile(file, fileContent);
       return { ignored: true, reason: 'unchanged' };
     }
 
@@ -1304,13 +1367,16 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       return { status: 'ignored', reason: 'automatic-dates-off' };
     }
 
+    const incomingHash = this.incomingSyncHashes.get(file);
+    this.incomingSyncHashes.delete(file);
+
     // Detect self-triggered modify events: after processFrontMatter writes,
     // the file's mtime is updated. We stored that mtime right after the write
     // and compare here. Skip early to avoid unnecessary file reads and loops.
     const lastMtime = this.lastPluginWriteMtime.get(file.path);
     if (lastMtime !== undefined) {
       this.lastPluginWriteMtime.delete(file.path);
-      if (lastMtime === file.stat.mtime) {
+      if (!incomingHash && lastMtime === file.stat.mtime) {
         return { status: 'ok', wrote: false };
       }
     }
@@ -1322,7 +1388,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     // computes in fill-missing-only mode instead.
     const checkResult = await this.shouldFileBeIgnored(
       file,
-      origin === 'manual' ? { skipHashCheck: true } : undefined,
+      origin === 'manual' ? { skipHashCheck: true } : { incomingHash },
     );
     if (checkResult.ignored) {
       return { status: 'ignored', reason: checkResult.reason };
@@ -1452,6 +1518,11 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       await this.app.fileManager.processFrontMatter(
         file,
         (frontmatter: Record<string, unknown>) => {
+          // A download can overtake a pass already waiting on the adapter.
+          // Its own modify event has scheduled a fresh read of that revision.
+          if (origin === 'auto' && this.incomingSyncHashes.has(file)) {
+            throw new SupersededBySync();
+          }
           this.log('current metadata: ', frontmatter);
           this.log('current stat: ', file.stat);
 
@@ -1552,6 +1623,9 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
         }
       }
     } catch (e: unknown) {
+      if (e instanceof SupersededBySync) {
+        return { status: 'ok', wrote: false };
+      }
       if (e instanceof NothingWritten) {
         // The live frontmatter refused every value: the file is untouched, so
         // no self-write token is recorded. Cache the hash like any pass with
@@ -2247,6 +2321,8 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       this.app.vault.on('modify', (file) => {
         if (!this.automaticDatesAllowed()) return;
         if (!isTFile(file)) return;
+        const hash = this.incomingSyncHash(file.path);
+        if (hash) this.incomingSyncHashes.set(file, hash);
         if (this.recentlyCreated.has(file.path)) {
           // Within the new-file delay window. Remember that the file changed
           // so its settled state is processed when the window expires, instead

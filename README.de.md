@@ -235,7 +235,7 @@ Nein. Standardmäßig betrachtet die Änderungserkennung nur den Notiztext - nur
 
 > Wird das Synchronisieren (iCloud / Obsidian Sync / Dropbox) falsche Zeitstempel verursachen?
 
-Nein. Das Plugin vergleicht den Dateiinhalt per SHA-256-Hashing. Schreibt ein Sync-Dienst eine Datei neu, ohne ihren Inhalt zu ändern, stimmt der Hash überein und kein Zeitstempel wird aktualisiert. Standardmäßig aktiviert.
+Mit der standardmäßigen Änderungserkennung bleiben die Datumswerte erhalten, wenn der überwachte Inhalt beim erneuten Schreiben gleich bleibt. Bei Obsidian Sync prüft das Plugin zusätzlich, ob die gesamte Datei mit einer eingehenden Version übereinstimmt. In diesem Fall wird nur der lokale Cache aktualisiert. Aktiviere die automatischen Datumswerte auf dem Gerät, auf dem du die Notiz bearbeitest. Für lokale Änderungen, abweichende Zusammenführungen und nicht erkannte Übertragungen gilt die übliche Änderungserkennung.
 
 > Ich habe eine Notiz umbenannt oder verschoben. Verliert das Plugin sie aus den Augen?
 
