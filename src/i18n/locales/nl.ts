@@ -169,6 +169,11 @@ export const STRINGS_NL: Strings = {
         propertyDesc:
           "Naam van de eigenschap waarin de bewerkingsteller wordt opgeslagen. Scheid de niveaus met '>' om haar in een groep te plaatsen, bijvoorbeeld meta > edits.",
       },
+      renameAsEdit: {
+        enableName: 'Hernoemen als bewerking tellen',
+        enableDesc:
+          'Als u een notitie in Obsidian op dit apparaat hernoemt, wordt de laatst-bewerkt-datum bijgewerkt, net als bij het bewerken van de tekst. Verplaatsen naar een andere map zonder nieuwe naam telt niet. Vraagt Obsidian of koppelingen moeten worden bijgewerkt, dan verschijnt de datum na uw antwoord. Bij een vertraging van 0 voor nieuwe bestanden telt ook de eerste naam van een nieuwe notitie. Gecontroleerd op de computer, nog niet op telefoons.',
+      },
       viewed: {
         enableName: 'Laatst-geopend-datum bijhouden',
         enableDesc: 'Sla de datum op telkens wanneer u de notitie opent.',

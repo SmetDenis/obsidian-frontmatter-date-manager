@@ -52,6 +52,8 @@ export interface FrontmatterDateManagerSettings {
   countUpdatesEnabled?: boolean;
   headerUpdateCount?: string;
 
+  countRenameAsEdit?: boolean;
+
   enableContentHashCheck?: boolean;
   hashTrackingMode?: HashTrackingMode;
   frontmatterHashExcludeKeys?: string[];
@@ -83,6 +85,7 @@ export const DEFAULT_SETTINGS: FrontmatterDateManagerSettings = {
   headerLastViewed: 'viewed',
   countUpdatesEnabled: false,
   headerUpdateCount: 'updated_count',
+  countRenameAsEdit: false,
   enableContentHashCheck: true,
   hashTrackingMode: 'body',
   frontmatterHashExcludeKeys: [],
@@ -529,6 +532,16 @@ export class FrontmatterDateManagerSettingsTab extends PluginSettingTab {
           (s().enableModifiedTime ?? true) &&
           (s().countUpdatesEnabled ?? false),
       ),
+      {
+        name: d.renameAsEdit.enableName,
+        desc: d.renameAsEdit.enableDesc,
+        visible: () => s().enableModifiedTime ?? true,
+        control: {
+          type: 'toggle',
+          key: 'countRenameAsEdit',
+          defaultValue: false,
+        },
+      },
       {
         name: d.viewed.enableName,
         desc: d.viewed.enableDesc,

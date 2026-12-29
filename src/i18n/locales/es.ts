@@ -166,6 +166,11 @@ export const STRINGS_ES: Strings = {
         propertyDesc:
           "Nombre de la propiedad donde se guarda el recuento de ediciones. Para ponerla dentro de un grupo, separa los niveles con '>', por ejemplo meta > edits.",
       },
+      renameAsEdit: {
+        enableName: 'Contar un cambio de nombre como edición',
+        enableDesc:
+          'Cambiar el nombre de una nota en Obsidian en este dispositivo actualiza su fecha de última edición, igual que editar el texto. Moverla a otra carpeta sin cambiarle el nombre no cuenta. Si Obsidian pregunta si debe actualizar los enlaces, la fecha aparece después de tu respuesta. Si el retraso para archivos nuevos es 0, también cuenta el primer nombre de una nota nueva. Comprobado en ordenador, todavía no en teléfonos.',
+      },
       viewed: {
         enableName: 'Registrar la fecha de última apertura',
         enableDesc: 'Guarda la fecha cada vez que abres la nota.',

@@ -7,6 +7,8 @@ import { bulkModal } from '../pageobjects/bulkModal';
 import { settingsTab } from '../pageobjects/settingsTab';
 import { setSettings } from '../helpers/settings';
 import { fmValue, getBody } from '../helpers/frontmatter';
+import { awaitRename, setLinkConfig, startRename } from '../helpers/rename';
+import { linkUpdateModal } from '../pageobjects/linkUpdateModal';
 import {
   connectToServer,
   letUpload,
@@ -88,6 +90,7 @@ describe('Notes that arrive through Obsidian Sync', function () {
       hashTrackingMode: 'body',
       minSecondsBetweenSaves: 0,
       delayForNewFiles: 0,
+      countRenameAsEdit: false,
     });
   });
 
@@ -164,6 +167,51 @@ describe('Notes that arrive through Obsidian Sync', function () {
       { timeout: 10_000, timeoutMsg: 'the command did not set the date' },
     );
     assert.equal(fmValue(await readNote(path), 'updated_count'), undefined);
+  });
+
+  // The setting that counts a rename as an edit, on the device the note came to.
+  it('OS5 renamed right after it came: nothing is written', async () => {
+    await setSettings({ countRenameAsEdit: true });
+    const path = await sharedNote('os5', withDate('text'));
+    const arrived = withDate('text from the phone');
+    await uploadFromElsewhere(path, arrived, Date.now() - 3000);
+    await waitForBody(path, 'from the phone');
+    await startRename(path, 'os5-new.md');
+    await awaitRename();
+    await browser.pause(4 * DEBOUNCE_MS);
+    assert.equal(await readNote('os5-new.md'), arrived);
+  });
+
+  it('OS6 comes while the "Update links" prompt is open: nothing is written', async () => {
+    await setSettings({ countRenameAsEdit: true });
+    await setLinkConfig({ alwaysUpdateLinks: false });
+    const path = await sharedNote('os6', withDate('text'));
+    const linked = withDate(`text [[${path.replace(/\.md$/, '')}]]`);
+    await uploadFromElsewhere(path, linked, Date.now() - 90_000);
+    await waitForBody(path, '[[os6');
+
+    await startRename(path, 'os6-new.md');
+    await linkUpdateModal.waitForOpen();
+    await browser.waitUntil(
+      async () => {
+        await letUpload('os6-new.md');
+        return (await revisionsOf('os6-new.md')).length > 0;
+      },
+      { timeout: 20_000, timeoutMsg: 'the rename was never uploaded' },
+    );
+    const arrived = withDate('text from the phone');
+    await uploadFromElsewhere('os6-new.md', arrived, Date.now() - 3000);
+    await waitForBody('os6-new.md', 'from the phone');
+    await linkUpdateModal.choose('Do not update');
+    await awaitRename();
+    await browser.pause(4 * DEBOUNCE_MS);
+    await letUpload('os6-new.md');
+    assert.equal(await readNote('os6-new.md'), arrived);
+    assert.equal(
+      (await revisionsOf('os6-new.md')).at(-1)?.device,
+      'elsewhere',
+      'the note was sent back',
+    );
   });
 
   it('OS4 writes nothing into a note new on this device: opened, by command, in bulk', async () => {

@@ -164,6 +164,11 @@ export const STRINGS_KO: Strings = {
         propertyDesc:
           "편집 횟수가 저장되는 속성 이름. 그룹 안에 넣으려면 '>'로 단계를 구분하세요. 예: meta > edits",
       },
+      renameAsEdit: {
+        enableName: '이름 변경을 편집으로 계산',
+        enableDesc:
+          '이 기기의 Obsidian에서 노트 이름을 바꾸면 본문을 편집할 때처럼 마지막 편집 날짜가 업데이트됩니다. 이름을 바꾸지 않고 다른 폴더로 옮기는 것은 해당하지 않습니다. Obsidian이 링크를 업데이트할지 물으면 답한 뒤에 날짜가 기록됩니다. 새 파일 지연 시간이 0이면 새 노트에 처음 붙인 이름도 포함됩니다. 컴퓨터에서는 확인했으며 휴대전화에서는 아직 확인하지 않았습니다.',
+      },
       viewed: {
         enableName: '마지막 열람 날짜 추적',
         enableDesc: '노트를 열 때마다 날짜를 저장합니다.',

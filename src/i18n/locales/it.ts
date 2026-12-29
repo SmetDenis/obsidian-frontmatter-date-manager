@@ -167,6 +167,11 @@ export const STRINGS_IT: Strings = {
         propertyDesc:
           "Nome della proprietà in cui viene salvato il conteggio delle modifiche. Per metterla in un gruppo, separa i livelli con '>', per esempio meta > edits.",
       },
+      renameAsEdit: {
+        enableName: 'Conta la rinomina come modifica',
+        enableDesc:
+          'Rinominare una nota in Obsidian su questo dispositivo ne aggiorna la data di ultima modifica, proprio come modificarne il testo. Spostarla in un’altra cartella senza cambiarle nome non conta. Se Obsidian chiede se aggiornare i link, la data compare dopo la risposta. Con un ritardo di 0 per i nuovi file conta anche il primo nome di una nuova nota. Verificato su computer, non ancora su telefono.',
+      },
       viewed: {
         enableName: 'Traccia la data di ultima apertura',
         enableDesc: 'Salva la data ogni volta che apri la nota.',

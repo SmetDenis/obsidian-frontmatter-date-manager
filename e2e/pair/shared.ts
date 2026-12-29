@@ -25,6 +25,13 @@ export const NOTES: PairNote[] = [UNDATED, DATED].flatMap((folder) =>
 );
 export const PATHS = NOTES.map((note) => note.path);
 
+/** Renamed on the typing device in the middle of the typing, which counts as an
+ *  edit there (issue #26). */
+export const RENAMED = { from: `${DATED}-2.md`, to: `${DATED}-renamed.md` };
+export const FINAL_PATHS = PATHS.map((path) =>
+  path === RENAMED.from ? RENAMED.to : path,
+);
+
 /** How long the typing lasts, and how long the last transfers may take. */
 export const TYPING_MS = 90_000;
 export const SETTLE_MS = 45_000;
@@ -40,6 +47,7 @@ export const SETTINGS = {
   hashTrackingMode: 'body',
   minSecondsBetweenSaves: 30,
   delayForNewFiles: 0,
+  countRenameAsEdit: true,
 };
 export const TYPING_SETTINGS = { ...SETTINGS, filterRules: `${UNDATED}-*.md` };
 

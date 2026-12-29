@@ -26,6 +26,8 @@ Measured on 1.16.2 with two real Obsidian processes, the real Sync engine and a 
 6. **Bulk operations skip such a note** for the same time and list it with the reason. **The last-opened date** of an opening that falls into this time is not written; it means "at the time of opening", so it is not made up for later.
 7. **If Sync's internals are not where the plugin reads them, it says so** once per session instead of losing the protection unnoticed. That includes the field that tells whether Sync is connected at all: if only that one is ever renamed, people without Sync see the warning too, until the plugin is updated.
 
+**Addition, 2026-12-30 (issue #26).** With "Count a rename as an edit" on, a rename made HERE is an action of this device, not a date for the other one's edit. If the note's text came less than a minute before the rename, or after it, the rename gets no date. Otherwise it is dated, also in a note whose text is still the one that came.
+
 ## How a download is recognized
 
 There is no public signal (typings checked up to 1.16.0). Sync keeps a revision in `newServerFiles` until the file is on disk, so during `modify` the entry is still there. The plugin compares the SHA-256 of the file's **raw bytes** with it - raw, because `vault.read` strips a byte order mark and Sync does not. One differing byte means a local edit or a merge, which is dated as usual. So the check can miss a download, but cannot take a local edit for one.

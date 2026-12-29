@@ -103,6 +103,7 @@ Every option is findable through Obsidian's settings search. The gitignore-style
 | Updated property                   | `updated`               | Property name where the last-edited date is saved; `>` puts it in a group        |
 | Count edits                        | `false`                 | Add a number property that goes up by one on each edit (an approximate activity count, not an exact history) |
 | Edit count property                | `updated_count`         | Property name where the edit count is saved; `>` puts it in a group               |
+| Count a rename as an edit | `false` | Renaming a note in Obsidian updates its last-edited date, like an edit of the text; see the FAQ |
 | Track last-opened date             | `false`                 | Save the date each time you open the note                                        |
 | Viewed property                    | `viewed`                | Property name where the last-opened date is saved; `>` puts it in a group        |
 | Date format                        | `yyyy-MM-dd'T'HH:mm:ss` | Date & time format ([date-fns syntax](https://date-fns.org/v4.1.0/docs/format))  |
@@ -257,7 +258,24 @@ What to know:
 
 > I renamed or moved a note. Does the plugin lose track of it?
 
-No. The hash cache entry is automatically migrated to the new path. Existing timestamps are preserved.
+No. The hash cache entry is automatically migrated to the new path, and the dates stay as they are.
+
+> Can renaming a note count as an edit?
+
+Yes: turn on **Count a rename as an edit**, under **Track last-edited date**. A new name then updates the date with the same rules as an edit of the text: filter rules, the minimum interval, the edit count if it is on.
+
+- Only a change of the name counts, not a move to another folder. A rename made on another device or in the system's file manager does not count: Obsidian sees it as one note deleted and another created.
+- If Obsidian asks whether to update links, the date appears after you answer. Writing earlier could damage the text. The date is still the moment of the rename; only a note that links to itself gets the moment of your answer.
+- A new note renamed within the delay for new files is still being created, so that does not count. With a delay of 0 it does.
+- Excalidraw drawings and notes that start with a byte order mark (BOM) are not dated for a rename.
+- A note that **Obsidian Sync** brought less than a minute before the rename keeps its old date.
+- The post-update command runs only if the renamed note is the one in front.
+- Update the plugin on every device. An older version on another device may replace the date and count one more edit. With sync tools other than Obsidian Sync this can happen once even with the current version, if the date had to wait long.
+- Checked on desktop, not yet on phones.
+
+> Does the plugin change files outside my vault?
+
+Only when you ask. Obsidian 1.14 and newer can open a Markdown file from outside the vault on a computer. The plugin does not add dates to it by itself when you edit or open it. The **Update timestamps for current file** command does.
 
 > I changed the date format. Will old timestamps be converted?
 

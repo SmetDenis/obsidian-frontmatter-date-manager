@@ -167,6 +167,11 @@ export const STRINGS_PL: Strings = {
         propertyDesc:
           "Nazwa właściwości, w której zapisywany jest licznik edycji. Aby umieścić ją w grupie, oddziel poziomy znakiem '>', na przykład meta > edits.",
       },
+      renameAsEdit: {
+        enableName: 'Licz zmianę nazwy jako edycję',
+        enableDesc:
+          'Zmiana nazwy notatki w Obsidianie na tym urządzeniu aktualizuje datę ostatniej edycji, tak jak edycja tekstu. Przeniesienie do innego folderu bez zmiany nazwy się nie liczy. Jeśli Obsidian pyta, czy zaktualizować linki, data pojawi się po odpowiedzi. Przy opóźnieniu 0 dla nowych plików liczy się też pierwsza nazwa nowej notatki. Sprawdzone na komputerze, jeszcze nie na telefonach.',
+      },
       viewed: {
         enableName: 'Śledź datę ostatniego otwarcia',
         enableDesc: 'Zapisuj datę przy każdym otwarciu notatki.',

@@ -5,11 +5,13 @@ import { setSettings } from '../../helpers/settings';
 import { connectToServer, signIn } from '../../helpers/syncServer';
 import { readNote } from '../../helpers/vault';
 import {
+  FINAL_PATHS,
   LATENCY_MS,
   missingWords,
   NOTES,
   PATHS,
   raise,
+  RENAMED,
   serverDir,
   SETTLE_MS,
   TYPING_MS,
@@ -23,7 +25,7 @@ import {
 async function typeIntoAll(): Promise<number[]> {
   // Detached from the call: a WebDriver command must not run for minutes.
   await browser.executeObsidian(
-    ({ app }, notes, withoutBreaks, duration) => {
+    ({ app }, notes, withoutBreaks, duration, renamed) => {
       const state = window as unknown as { __fdmTyped?: number[] | null };
       state.__fdmTyped = null;
       const typeNote = async (path: string, index: number) => {
@@ -58,6 +60,12 @@ async function typeIntoAll(): Promise<number[]> {
         }
         return words;
       };
+      window.setTimeout(() => {
+        void app.fileManager.renameFile(
+          app.vault.getFileByPath(renamed.from)!,
+          renamed.to,
+        );
+      }, duration / 3);
       void Promise.all(notes.map(typeNote)).then((words) => {
         state.__fdmTyped = words;
       });
@@ -65,6 +73,7 @@ async function typeIntoAll(): Promise<number[]> {
     PATHS,
     NOTES.map((note) => note.steady),
     TYPING_MS,
+    RENAMED,
   );
   const typed = () =>
     browser.executeObsidian(
@@ -102,7 +111,7 @@ describe('The device somebody types on', () => {
     const typed = await typeIntoAll();
     await browser.pause(SETTLE_MS);
     const lost: Record<string, number[]> = {};
-    for (const [i, path] of PATHS.entries()) {
+    for (const [i, path] of FINAL_PATHS.entries()) {
       const missing = missingWords(await readNote(path), typed[i]!);
       if (missing.length > 0) lost[path] = missing;
     }

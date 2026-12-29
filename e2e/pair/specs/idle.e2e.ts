@@ -5,10 +5,12 @@ import { setSettings } from '../../helpers/settings';
 import { connectToServer, revisionsOf, signIn } from '../../helpers/syncServer';
 import { readNote } from '../../helpers/vault';
 import {
+  FINAL_PATHS,
   LATENCY_MS,
   missingWords,
   PATHS,
   raise,
+  RENAMED,
   serverDir,
   SETTINGS,
   waitFor,
@@ -39,7 +41,12 @@ describe('The device nobody touches', () => {
     await raise(dir, 'received');
     const typed = (await waitFor(dir, 'done')) as number[];
 
-    for (const [i, path] of PATHS.entries()) {
+    assert.deepEqual(
+      (await revisionsOf(RENAMED.from)).filter((r) => r.device === 'idle'),
+      [],
+      'the old name was sent back',
+    );
+    for (const [i, path] of FINAL_PATHS.entries()) {
       const revisions = await revisionsOf(path);
       assert.deepEqual(
         revisions.filter((r) => r.device === 'idle').map((r) => r.uid),

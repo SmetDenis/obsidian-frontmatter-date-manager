@@ -164,6 +164,11 @@ export const STRINGS_VI: Strings = {
         propertyDesc:
           "Tên thuộc tính nơi lưu số lần chỉnh sửa. Để đặt nó vào một nhóm, hãy ngăn cách các cấp bằng '>', ví dụ meta > edits.",
       },
+      renameAsEdit: {
+        enableName: 'Tính đổi tên là một lần chỉnh sửa',
+        enableDesc:
+          'Đổi tên ghi chú trong Obsidian trên thiết bị này sẽ cập nhật ngày chỉnh sửa cuối, giống như khi sửa nội dung. Chuyển ghi chú sang thư mục khác mà không đổi tên thì không tính. Nếu Obsidian hỏi có cập nhật liên kết không, ngày sẽ xuất hiện sau khi bạn trả lời. Khi độ trễ cho tệp mới là 0, tên đầu tiên của ghi chú mới cũng được tính. Đã kiểm tra trên máy tính, chưa kiểm tra trên điện thoại.',
+      },
       viewed: {
         enableName: 'Theo dõi ngày mở cuối',
         enableDesc: 'Lưu ngày mỗi khi bạn mở ghi chú.',

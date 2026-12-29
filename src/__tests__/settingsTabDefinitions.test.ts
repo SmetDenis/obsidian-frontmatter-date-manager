@@ -117,6 +117,7 @@ describe('getSettingDefinitions structure', () => {
       .sort();
     expect(keys).toEqual(
       [
+        'countRenameAsEdit',
         'enableCreateTime',
         'headerCreated',
         'enableModifiedTime',
