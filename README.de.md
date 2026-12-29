@@ -86,7 +86,7 @@ Konfiguriere das Verhalten unter **Einstellungen -> Frontmatter Date Manager**.
 
 | Befehl                                 | Beschreibung                                            |
 |----------------------------------------|---------------------------------------------------------|
-| **Zeitstempel für aktuelle Datei aktualisieren** | Aktualisiert die Daten der aktiven Notiz jetzt. Funktioniert auch, wenn automatische Daten aus sind. Hat sich die Notiz seit der letzten Aktualisierung nicht geändert, werden nur fehlende Daten ergänzt und bestehende bleiben erhalten |
+| **Zeitstempel für aktuelle Datei aktualisieren** | Aktualisiert die Daten der aktiven Notiz jetzt. Funktioniert auch, wenn automatische Daten aus sind. Hat sich die Notiz seit der letzten Aktualisierung nicht geändert, werden nur fehlende Daten ergänzt und bestehende bleiben erhalten. Eine Notiz, die auf einem anderen Gerät bearbeitet wurde und über Obsidian Sync kam, erhält das Datum dieser Bearbeitung |
 | **Automatische Daten ein- oder ausschalten** | Schaltet den Schalter "Automatische Daten" ein oder aus |
 | **Automatische Daten für 5 Minuten pausieren** | Pausiert automatische Daten vorübergehend mit automatischer Fortsetzung |
 
@@ -189,7 +189,7 @@ LIMIT 20
 ```
 ````
 
-Oder sortiere in Obsidian **Bases** absteigend nach `updated_count` (optional gefiltert nach einem kürzlichen `updated`). Der Zähler ist ein ungefähres Aktivitätssignal, keine exakte Historie - er beginnt in dem Moment, in dem du die Funktion aktivierst. Er steigt einmal pro Bearbeitungs-*Sitzung*, nicht pro Tastenanschlag: schnelle Bearbeitungen innerhalb deines Fensters **Mindestsekunden zwischen Aktualisierungen** zählen als eine. Auch das Ausführen des Befehls **Zeitstempel für aktuelle Datei aktualisieren** zählt; Massenoperationen (Befüllen/Umformatieren/Umbenennen) schreiben Datumsangaben neu, ohne den Zähler zu verändern.
+Oder sortiere in Obsidian **Bases** absteigend nach `updated_count` (optional gefiltert nach einem kürzlichen `updated`). Der Zähler ist ein ungefähres Aktivitätssignal, keine exakte Historie - er beginnt in dem Moment, in dem du die Funktion aktivierst. Er steigt einmal pro Bearbeitungs-*Sitzung*, nicht pro Tastenanschlag: schnelle Bearbeitungen innerhalb deines Fensters **Mindestsekunden zwischen Aktualisierungen** zählen als eine. Auch das Ausführen des Befehls **Zeitstempel für aktuelle Datei aktualisieren** zählt, außer wenn er nur das Datum einer auf einem anderen Gerät vorgenommenen Bearbeitung setzt; Massenoperationen (Befüllen/Umformatieren/Umbenennen) schreiben Datumsangaben neu, ohne den Zähler zu verändern.
 
 ## FAQ
 
@@ -235,7 +235,20 @@ Nein. Standardmäßig betrachtet die Änderungserkennung nur den Notiztext - nur
 
 > Wird das Synchronisieren (iCloud / Obsidian Sync / Dropbox) falsche Zeitstempel verursachen?
 
-Mit der standardmäßigen Änderungserkennung bleiben die Datumswerte erhalten, wenn der überwachte Inhalt beim erneuten Schreiben gleich bleibt. Bei Obsidian Sync prüft das Plugin zusätzlich, ob die gesamte Datei mit einer eingehenden Version übereinstimmt. In diesem Fall wird nur der lokale Cache aktualisiert. Aktiviere die automatischen Datumswerte auf dem Gerät, auf dem du die Notiz bearbeitest. Für lokale Änderungen, abweichende Zusammenführungen und nicht erkannte Übertragungen gilt die übliche Änderungserkennung.
+Mit der standardmäßigen Änderungserkennung bleiben die Datumswerte erhalten, wenn der überwachte Inhalt beim erneuten Schreiben gleich bleibt.
+
+Eine Notiz, die **Obsidian Sync** von einem anderen Gerät bringt, bleibt genau so, wie sie angekommen ist: Das Plugin fügt keine Datumsangaben hinzu, zählt die Bearbeitung nicht und führt den Befehl nach der Aktualisierung nicht aus. Ein geschriebenes Datum würde die Notiz zurücksenden, und das kann Text überschreiben, der auf dem anderen Gerät gerade noch getippt wird. Hat das andere Gerät kein Plugin, behält die Notiz ihr bisheriges Datum - darauf weist das Plugin einmal pro Sitzung hin. Um das Datum dieser Bearbeitung zu setzen, öffne die Notiz und führe **Zeitstempel für aktuelle Datei aktualisieren** aus; in der ersten Minute nach der Ankunft lehnt der Befehl ab und nennt den Grund.
+
+Gut zu wissen:
+
+- **Aktualisiere das Plugin auf jedem Gerät, auf dem es läuft.** Der Schutz wirkt auf dem Gerät, das die Notiz empfängt.
+- Ist das Datum des letzten Öffnens eingeschaltet, wird es ebenfalls nicht geschrieben, wenn du eine Notiz öffnest, die vor weniger als einer Minute angekommen ist oder noch heruntergeladen wird.
+- Deine eigenen Bearbeitungen werden wie gewohnt datiert, ebenso eine Notiz, die Sync zusammenführen musste, weil sie auf beiden Geräten bearbeitet wurde.
+- Solange eine neuere Version der Notiz noch heruntergeladen wird, wartet das Datum deiner Bearbeitung darauf.
+- Massenoperationen überspringen eine Notiz, die vor weniger als einer Minute angekommen ist oder noch heruntergeladen wird, und listen sie am Ende auf.
+- Für eine Notiz, die es auf diesem Gerät vorher nicht gab, gibt es keinen Hinweis, und nach einem Neustart behält der Befehl ihr Datum bei.
+- Das Plugin erkennt diese Notizen an den Interna von Obsidian Sync. Ändert eine neue Obsidian-Version sie, teilt das Plugin mit, dass der Schutz nicht funktioniert.
+- Bei iCloud, Syncthing, Dropbox und Git kann das Plugin eine synchronisierte Notiz nicht von deiner eigenen Bearbeitung unterscheiden. Schalte die automatischen Datumsangaben dort nur auf den Geräten ein, auf denen du bearbeitest.
 
 > Ich habe eine Notiz umbenannt oder verschoben. Verliert das Plugin sie aus den Augen?
 
@@ -273,7 +286,7 @@ Nein. Es gibt ein Mindestintervall von 30 Sekunden zwischen Aktualisierungen (ko
 
 ## Synchronisierung und Versionsverwaltung
 
-Das Plugin speichert eine lokale Cache-Datei `hash-cache.json` in seinem Datenverzeichnis (`.obsidian/plugins/frontmatter-date-manager/`). Diese Datei enthält SHA-256-Hashes, die zur Erkennung von Inhaltsänderungen verwendet werden. Sie wird beim Start automatisch neu aufgebaut, sodass es sicher und empfehlenswert ist, sie auszuschließen.
+Das Plugin speichert eine lokale Cache-Datei `hash-cache.json` in seinem Datenverzeichnis (`.obsidian/plugins/frontmatter-date-manager/`). Diese Datei enthält SHA-256-Hashes, die zur Erkennung von Inhaltsänderungen verwendet werden. Sie wird beim Start automatisch neu aufgebaut, sodass es sicher und empfehlenswert ist, sie auszuschließen. Beim Löschen geht nur eines verloren: die Datumsangaben von Notizen, die auf einem anderen Gerät bearbeitet wurden und die du noch nicht gesetzt hast (siehe die Frage zur Synchronisierung oben).
 
 **Warum ausschließen:** Der Cache wird bei jeder Dateibearbeitung aktualisiert, sodass mehrere Geräte ihn unabhängig voneinander verändern - das führt zu häufigen Sync-Konflikten und unnötigem Datenverkehr. Da er automatisch neu aufgebaut wird, bringt das Synchronisieren keinen Vorteil.
 

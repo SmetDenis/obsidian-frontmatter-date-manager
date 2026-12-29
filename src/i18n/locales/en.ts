@@ -86,6 +86,15 @@ export const STRINGS_EN = {
     nothingToPause: 'Automatic dates are off, so there is nothing to pause.',
     automaticDatesOffSkipped:
       'Automatic dates are off, so this note was not updated.',
+    // The command refuses for a minute after Obsidian Sync brings a note.
+    ignoredJustArrived:
+      'This note has just arrived from another device. Writing a date now could undo text still being typed there. Try again in a minute.',
+    // The next two appear with no action from the user, so they name the plugin.
+    // Once per session, and they stay until dismissed.
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager, {file}: this note was edited on another device, and the date of that edit is not set here. To set it, run the command "{command}".',
+    syncNotRecognized:
+      'Frontmatter Date Manager cannot recognize notes that arrive through Obsidian Sync in this version of Obsidian. To avoid losing text, turn off automatic dates on the devices where you do not edit notes, and report this to the plugin author.',
     malformedFrontmatter:
       'Frontmatter Date Manager failed\nMalformed frontmatter on this file: {filePath}\n\n{message}',
   },
@@ -114,6 +123,8 @@ export const STRINGS_EN = {
       "Not a valid property name: {names}. Each part around '>' needs a name - fix it in the plugin settings.",
     skippedUnsavedChanges:
       'The note has unsaved changes in an open editor. Save or close it, then run a new preview.',
+    skippedJustArrived:
+      'Obsidian Sync has just brought this note from another device or is about to. Writing now could undo text still being typed there. Run a new preview in a minute.',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

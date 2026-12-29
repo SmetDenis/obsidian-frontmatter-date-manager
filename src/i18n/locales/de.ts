@@ -77,6 +77,12 @@ export const STRINGS_DE: Strings = {
       'Automatische Daten sind ausgeschaltet, es gibt nichts zu pausieren.',
     automaticDatesOffSkipped:
       'Automatische Daten sind ausgeschaltet, daher wurde diese Notiz nicht aktualisiert.',
+    ignoredJustArrived:
+      'Diese Notiz ist gerade von einem anderen Gerät angekommen. Wenn jetzt ein Datum geschrieben wird, kann Text verloren gehen, der dort noch getippt wird. Versuche es in einer Minute erneut.',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager, {file}: Diese Notiz wurde auf einem anderen Gerät bearbeitet, aber das Datum dieser Bearbeitung ist nicht eingetragen. Um es zu setzen, führe den Befehl „{command}“ aus.',
+    syncNotRecognized:
+      'Frontmatter Date Manager kann Notizen, die über Obsidian Sync ankommen, in dieser Version von Obsidian nicht erkennen. Damit kein Text verloren geht, schalte automatische Daten auf den Geräten aus, auf denen du keine Notizen bearbeitest, und melde dies dem Autor des Plugins.',
     malformedFrontmatter:
       'Frontmatter Date Manager fehlgeschlagen\nFehlerhafte Eigenschaften in dieser Datei: {filePath}\n\n{message}',
   },
@@ -104,6 +110,8 @@ export const STRINGS_DE: Strings = {
       "Kein gültiger Eigenschaftsname: {names}. Jeder Teil um '>' braucht einen Namen - korrigieren Sie ihn in den Plugin-Einstellungen.",
     skippedUnsavedChanges:
       'Die Notiz hat ungespeicherte Änderungen in einem offenen Editor. Speichern oder schließen Sie sie und führen Sie dann eine neue Vorschau aus.',
+    skippedJustArrived:
+      'Obsidian Sync hat diese Notiz gerade von einem anderen Gerät gebracht oder ist dabei. Beim Schreiben könnte jetzt Text verloren gehen, der dort noch getippt wird. Führen Sie in einer Minute eine neue Vorschau aus.',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

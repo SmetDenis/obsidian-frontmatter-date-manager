@@ -74,6 +74,12 @@ export const STRINGS_TH: Strings = {
     nothingToPause: 'วันที่อัตโนมัติปิดอยู่ จึงไม่มีอะไรให้หยุดชั่วคราว',
     automaticDatesOffSkipped:
       'วันที่อัตโนมัติปิดอยู่ โน้ตนี้จึงไม่ได้รับการอัปเดต',
+    ignoredJustArrived:
+      'โน้ตนี้เพิ่งมาถึงจากอุปกรณ์อื่น การเขียนวันที่ตอนนี้อาจทำให้ข้อความที่ยังพิมพ์อยู่ที่นั่นหายไป โปรดลองอีกครั้งในหนึ่งนาที',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager, {file}: โน้ตนี้ถูกแก้ไขบนอุปกรณ์อื่น แต่ยังไม่ได้ใส่วันที่ของการแก้ไขนั้น หากต้องการใส่ ให้เรียกใช้คำสั่ง "{command}"',
+    syncNotRecognized:
+      'Frontmatter Date Manager ไม่สามารถจดจำโน้ตที่มาถึงผ่าน Obsidian Sync ใน Obsidian เวอร์ชันนี้ได้ เพื่อไม่ให้ข้อความสูญหาย ให้ปิดวันที่อัตโนมัติบนอุปกรณ์ที่คุณไม่ได้แก้ไขโน้ต และแจ้งผู้พัฒนาปลั๊กอิน',
     malformedFrontmatter:
       'Frontmatter Date Manager ทำงานไม่สำเร็จ\nคุณสมบัติในไฟล์นี้ไม่ถูกต้อง: {filePath}\n\n{message}',
   },
@@ -100,6 +106,8 @@ export const STRINGS_TH: Strings = {
       "ชื่อพร็อพเพอร์ตี้ไม่ถูกต้อง: {names} แต่ละส่วนรอบ '>' ต้องมีชื่อ - แก้ไขในการตั้งค่าปลั๊กอิน",
     skippedUnsavedChanges:
       'โน้ตนี้มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึกในตัวแก้ไขที่เปิดอยู่ บันทึกหรือปิดโน้ต แล้วเรียกใช้ตัวอย่างใหม่',
+    skippedJustArrived:
+      'Obsidian Sync เพิ่งนำโน้ตนี้มาจากอุปกรณ์อื่นหรือกำลังจะนำมา การเขียนตอนนี้อาจทำให้ข้อความที่ยังพิมพ์อยู่ที่นั่นหายไป โปรดเรียกใช้ตัวอย่างใหม่ในหนึ่งนาที',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

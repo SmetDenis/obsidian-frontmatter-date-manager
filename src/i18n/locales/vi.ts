@@ -74,6 +74,12 @@ export const STRINGS_VI: Strings = {
     nothingToPause: 'Ngày tự động đang tắt, nên không có gì để tạm dừng.',
     automaticDatesOffSkipped:
       'Ngày tự động đang tắt, nên ghi chú này không được cập nhật.',
+    ignoredJustArrived:
+      'Ghi chú này vừa đến từ một thiết bị khác. Ghi ngày lúc này có thể làm mất phần văn bản vẫn đang được gõ ở đó. Hãy thử lại sau một phút.',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager, {file}: ghi chú này đã được sửa trên một thiết bị khác, nhưng ngày của lần sửa ấy chưa được ghi. Để ghi ngày đó, hãy chạy lệnh "{command}".',
+    syncNotRecognized:
+      'Frontmatter Date Manager không nhận ra các ghi chú đến qua Obsidian Sync trong phiên bản Obsidian này. Để không mất văn bản, hãy tắt ngày tự động trên những thiết bị mà bạn không sửa ghi chú, và báo cho tác giả plugin.',
     malformedFrontmatter:
       'Frontmatter Date Manager thất bại\nThuộc tính bị lỗi định dạng trong tệp này: {filePath}\n\n{message}',
   },
@@ -101,6 +107,8 @@ export const STRINGS_VI: Strings = {
       "Tên thuộc tính không hợp lệ: {names}. Mỗi phần quanh '>' cần có tên - hãy sửa trong cài đặt plugin.",
     skippedUnsavedChanges:
       'Ghi chú có các thay đổi chưa lưu trong trình soạn thảo đang mở. Hãy lưu hoặc đóng ghi chú, sau đó chạy bản xem trước mới.',
+    skippedJustArrived:
+      'Obsidian Sync vừa đưa ghi chú này đến từ một thiết bị khác hoặc sắp đưa đến. Ghi lúc này có thể làm mất phần văn bản vẫn đang được gõ ở đó. Hãy chạy bản xem trước mới sau một phút.',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

@@ -75,6 +75,12 @@ export const STRINGS_UK: Strings = {
     nothingToPause: 'Автоматичні дати вимкнено, тому призупиняти нема чого.',
     automaticDatesOffSkipped:
       'Автоматичні дати вимкнено, тому цю нотатку не оновлено.',
+    ignoredJustArrived:
+      'Ця нотатка щойно надійшла з іншого пристрою. Якщо записати дату зараз, може зникнути текст, який там ще набирають. Повторіть за хвилину.',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager, {file}: цю нотатку змінили на іншому пристрої, але дату тієї правки в ній не поставлено. Щоб поставити її, виконайте команду «{command}».',
+    syncNotRecognized:
+      'Frontmatter Date Manager не розпізнає нотатки, що надходять через Obsidian Sync, у цій версії Obsidian. Щоб не втратити текст, вимкніть автоматичні дати на пристроях, де ви не редагуєте нотатки, і повідомте про це автора плагіна.',
     malformedFrontmatter:
       'Frontmatter Date Manager: збій\nНекоректні властивості у файлі: {filePath}\n\n{message}',
   },
@@ -101,6 +107,8 @@ export const STRINGS_UK: Strings = {
       "Неправильна назва властивості: {names}. Кожна частина навколо '>' повинна мати назву - виправте її в налаштуваннях плагіна.",
     skippedUnsavedChanges:
       'У нотатці є незбережені зміни у відкритому редакторі. Збережіть або закрийте її, а потім запустіть новий попередній перегляд.',
+    skippedJustArrived:
+      'Obsidian Sync щойно приніс цю нотатку з іншого пристрою або ось-ось принесе. Запис зараз може стерти текст, який там ще набирають. Запустіть новий попередній перегляд за хвилину.',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

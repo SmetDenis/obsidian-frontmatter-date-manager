@@ -75,6 +75,12 @@ export const STRINGS_AR: Strings = {
     nothingToPause: 'التواريخ التلقائية متوقفة، فلا يوجد شيء لإيقافه مؤقتًا.',
     automaticDatesOffSkipped:
       'التواريخ التلقائية متوقفة، لذا لم يتم تحديث هذه الملاحظة.',
+    ignoredJustArrived:
+      'وصلت هذه الملاحظة للتو من جهاز آخر. قد تؤدي كتابة تاريخ الآن إلى ضياع نص لا يزال يُكتب هناك. أعد المحاولة بعد دقيقة.',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager، {file}: عُدّلت هذه الملاحظة على جهاز آخر، ولم يُكتب فيها تاريخ ذلك التعديل. لكتابته، شغّل الأمر "{command}".',
+    syncNotRecognized:
+      'لا يستطيع Frontmatter Date Manager التعرّف على الملاحظات التي تصل عبر Obsidian Sync في هذا الإصدار من Obsidian. لتجنّب فقدان النص، أوقف التواريخ التلقائية على الأجهزة التي لا تعدّل فيها الملاحظات، وأبلغ مطوّر الإضافة بذلك.',
     malformedFrontmatter:
       'فشل Frontmatter Date Manager\nخصائص غير صالحة في هذا الملف: {filePath}\n\n{message}',
   },
@@ -100,6 +106,8 @@ export const STRINGS_AR: Strings = {
       "اسم خاصية غير صالح: {names}. يحتاج كل جزء حول '>' إلى اسم - صحّحه في إعدادات الإضافة.",
     skippedUnsavedChanges:
       'تحتوي الملاحظة على تغييرات غير محفوظة في محرر مفتوح. احفظها أو أغلقها، ثم شغّل معاينة جديدة.',
+    skippedJustArrived:
+      'جلب Obsidian Sync هذه الملاحظة للتو من جهاز آخر أو يوشك على جلبها. قد تؤدي الكتابة الآن إلى ضياع نص لا يزال يُكتب هناك. شغّل معاينة جديدة بعد دقيقة.',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

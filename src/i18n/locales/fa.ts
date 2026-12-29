@@ -76,6 +76,12 @@ export const STRINGS_FA: Strings = {
       'تاریخ‌های خودکار خاموش هستند، پس چیزی برای مکث وجود ندارد.',
     automaticDatesOffSkipped:
       'تاریخ‌های خودکار خاموش هستند، پس این یادداشت به‌روزرسانی نشد.',
+    ignoredJustArrived:
+      'این یادداشت همین حالا از دستگاه دیگری رسیده است. نوشتن تاریخ در این لحظه می‌تواند متنی را که هنوز آنجا تایپ می‌شود از بین ببرد. یک دقیقه دیگر دوباره امتحان کنید.',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager، {file}: این یادداشت در دستگاه دیگری ویرایش شده، اما تاریخ آن ویرایش در آن ثبت نشده است. برای ثبت آن، فرمان "{command}" را اجرا کنید.',
+    syncNotRecognized:
+      'Frontmatter Date Manager در این نسخه از Obsidian نمی‌تواند یادداشت‌هایی را که از راه Obsidian Sync می‌رسند تشخیص دهد. برای از دست نرفتن متن، تاریخ‌های خودکار را در دستگاه‌هایی که در آن‌ها یادداشت ویرایش نمی‌کنید خاموش کنید و این را به سازنده افزونه گزارش دهید.',
     malformedFrontmatter:
       'Frontmatter Date Manager ناموفق بود\nویژگی‌های نادرست در این پرونده: {filePath}\n\n{message}',
   },
@@ -102,6 +108,8 @@ export const STRINGS_FA: Strings = {
       "نام ویژگی نامعتبر: {names}. هر بخش در دو طرف '>' باید نام داشته باشد - آن را در تنظیمات افزونه اصلاح کنید.",
     skippedUnsavedChanges:
       'این یادداشت تغییرات ذخیره‌نشده‌ای در یک ویرایشگر باز دارد. آن را ذخیره یا ببندید، سپس پیش‌نمایش جدیدی اجرا کنید.',
+    skippedJustArrived:
+      'Obsidian Sync همین حالا این یادداشت را از دستگاه دیگری آورده یا در حال آوردن آن است. نوشتن در این لحظه می‌تواند متنی را که هنوز آنجا تایپ می‌شود از بین ببرد. یک دقیقه دیگر پیش‌نمایش جدیدی اجرا کنید.',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

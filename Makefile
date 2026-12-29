@@ -5,11 +5,20 @@ PLUGIN_DIR := $(OBSIDIAN_VAULT_TEST)/.obsidian/plugins/$(PLUGIN_ID)
 
 # WebdriverIO 9.x cannot open a WebDriver session on Node 26: its undici rejects
 # the forbidden Content-Length/Connection headers `webdriver` sets (wdio #15265),
-# so e2e must run under Node <= 22. E2E_NODE_DIR points at a Node 22 bin dir
-# (defaults to Homebrew's keg-only node@22) and is prepended to PATH for the e2e
+# so e2e must run under Node <= 24. E2E_NODE_DIR points at a Node 24 bin dir
+# (defaults to Homebrew's keg-only node@24) and is prepended to PATH for the e2e
 # run only - your default `node` is untouched. Override if yours lives elsewhere:
-#   make test-e2e E2E_NODE_DIR=/path/to/node22/bin
-E2E_NODE_DIR ?= /opt/homebrew/opt/node@22/bin
+#   make test-e2e E2E_NODE_DIR=/path/to/node24/bin
+E2E_NODE_DIR ?= /opt/homebrew/opt/node@24/bin
+
+# Stops an e2e target before it starts Obsidian under a Node it cannot use.
+define check-e2e-node
+@PATH="$(E2E_NODE_DIR):$$PATH" node --version | grep -qE 'v(1[0-9]|2[0-4])\.' || { \
+	echo "Error: e2e needs Node <= 24 (wdio #15265 breaks WebDriver session creation on Node 26)."; \
+	echo "       Looked in E2E_NODE_DIR=$(E2E_NODE_DIR) and PATH; neither was Node <= 24."; \
+	echo "       Fix: brew install node@24  (or add E2E_NODE_DIR=/path/to/node24/bin)"; \
+	exit 1; }
+endef
 
 # Prettier formats exactly the files git sees: tracked ones plus new files not
 # ignored by .gitignore or .git/info/exclude. Prettier itself reads only
@@ -18,7 +27,7 @@ E2E_NODE_DIR ?= /opt/homebrew/opt/node@22/bin
 # the repository. The npm format scripts keep the plain glob (portable shell).
 PRETTIER_FILES := git ls-files -z --cached --others --exclude-standard -- '*.ts' '*.json'
 
-.PHONY: help install build dev lint typecheck-e2e format format-check test test-watch test-e2e test-e2e-spec screenshots pre-commit local-test
+.PHONY: help install build dev lint typecheck-e2e format format-check test test-watch test-e2e test-e2e-spec test-e2e-pair screenshots pre-commit local-test
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -50,27 +59,24 @@ test: ## Run all tests
 test-watch: ## Run tests in watch mode
 	npm run test:watch
 
-test-e2e: ## Run all e2e tests under Node 22 (builds plugin, launches real Obsidian)
-	@PATH="$(E2E_NODE_DIR):$$PATH" node --version | grep -qE 'v(1[0-9]|2[0-2])\.' || { \
-		echo "Error: e2e needs Node <= 22 (wdio #15265 breaks WebDriver session creation on Node 26)."; \
-		echo "       Looked in E2E_NODE_DIR=$(E2E_NODE_DIR) and PATH; neither was Node <= 22."; \
-		echo "       Fix: brew install node@22  (or: make test-e2e E2E_NODE_DIR=/path/to/node22/bin)"; \
-		exit 1; }
+test-e2e: ## Run all e2e tests under Node 24 (builds plugin, launches real Obsidian)
+	$(check-e2e-node)
 	PATH="$(E2E_NODE_DIR):$$PATH" npm run test:e2e
 
-test-e2e-spec: ## Run one e2e spec under Node 22: make test-e2e-spec SPEC=auto-stamp
+test-e2e-spec: ## Run one e2e spec under Node 24: make test-e2e-spec SPEC=auto-stamp
 	@if [ -z "$(SPEC)" ]; then \
 		echo "Error: set SPEC to a spec name, e.g. make test-e2e-spec SPEC=auto-stamp"; \
 		echo "Available: $$(ls e2e/specs/*.e2e.ts | sed 's|e2e/specs/||;s|\.e2e\.ts||' | tr '\n' ' ')"; \
 		exit 1; \
 	fi
-	@PATH="$(E2E_NODE_DIR):$$PATH" node --version | grep -qE 'v(1[0-9]|2[0-2])\.' || { \
-		echo "Error: e2e needs Node <= 22 (wdio #15265 breaks WebDriver session creation on Node 26)."; \
-		echo "       Looked in E2E_NODE_DIR=$(E2E_NODE_DIR) and PATH; neither was Node <= 22."; \
-		echo "       Fix: brew install node@22  (or add E2E_NODE_DIR=/path/to/node22/bin)"; \
-		exit 1; }
+	$(check-e2e-node)
 	@$(MAKE) build
 	PATH="$(E2E_NODE_DIR):$$PATH" npx wdio run e2e/wdio.conf.mts --spec e2e/specs/$(SPEC).e2e.ts
+
+test-e2e-pair: ## Two Obsidians share one Sync server while one of them types (~3 min)
+	$(check-e2e-node)
+	@$(MAKE) build
+	PATH="$(E2E_NODE_DIR):$$PATH" npx wdio run e2e/pair/wdio.conf.mts
 
 screenshots: ## Regenerate store/README screenshots at exactly 1200x800 (3:2)
 	@$(MAKE) test-e2e-spec SPEC=marketing-screenshots

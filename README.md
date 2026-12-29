@@ -84,7 +84,7 @@ Configure behavior in **Settings -> Frontmatter Date Manager**.
 
 | Command                                | Description                                             |
 |----------------------------------------|---------------------------------------------------------|
-| **Update timestamps for current file** | Update the active note's dates now. Works even while automatic dates are off. If the note has not changed since the last update, it only adds dates that are missing and keeps the existing ones |
+| **Update timestamps for current file** | Update the active note's dates now. Works even while automatic dates are off. If the note has not changed since the last update, it only adds dates that are missing and keeps the existing ones. A note edited on another device and brought by Obsidian Sync gets the date of that edit |
 | **Turn automatic dates on or off**     | Turn the "Automatic dates" switch on or off              |
 | **Pause automatic dates for 5 minutes** | Temporarily pause automatic dates with automatic resume |
 
@@ -187,7 +187,7 @@ LIMIT 20
 ```
 ````
 
-Or in Obsidian **Bases**, sort by `updated_count` descending (optionally filter by a recent `updated`). The count is an approximate activity signal, not an exact history - it starts from the moment you enable the feature. It goes up once per edit *session*, not per keystroke: rapid edits within your **Minimum seconds between updates** window count as one. Running the **Update timestamps for current file** command also counts; bulk operations (populate/reformat/rename) rewrite dates without changing the count.
+Or in Obsidian **Bases**, sort by `updated_count` descending (optionally filter by a recent `updated`). The count is an approximate activity signal, not an exact history - it starts from the moment you enable the feature. It goes up once per edit *session*, not per keystroke: rapid edits within your **Minimum seconds between updates** window count as one. Running the **Update timestamps for current file** command also counts, unless it only sets the date of an edit made on another device; bulk operations (populate/reformat/rename) rewrite dates without changing the count.
 
 ## FAQ
 
@@ -241,7 +241,19 @@ No. By default, change detection only looks at the note body - only changes belo
 
 > Will syncing (iCloud / Obsidian Sync / Dropbox) cause false timestamps?
 
-With the default change detection, rewriting a file without changing the tracked content leaves its dates alone. For Obsidian Sync, the plugin also checks whether the entire file matches an incoming revision. An exact match updates only the local cache. Enable automatic dates on the device where you edit if you want those edits timestamped. Local edits, merges that differ from the download, and transfers the plugin cannot identify go through the usual change detection.
+With the default change detection, rewriting a file without changing the tracked content leaves its dates alone.
+
+A note that **Obsidian Sync** brings from another device is left exactly as it came: the plugin does not add dates to it, does not count the edit, and does not run the post-update command. Writing a date there would send the note back, and that can overwrite text still being typed on the other device. If the other device has no plugin, the note keeps its previous date - the plugin tells you so once per session. To set the date of that edit, open the note and run **Update timestamps for current file**; for a minute after the note arrives the command refuses and says why.
+
+What to know:
+
+- **Update the plugin on every device that runs it.** The protection works on the device that receives the note.
+- If you turn on the last-opened date, it is not written either when you open a note that arrived less than a minute ago or is still downloading.
+- Your own edits are dated as usual, and so is a note Sync had to merge because it was edited on both devices. While a newer version of the note is still downloading, the date waits for it.
+- Bulk operations skip a note that arrived less than a minute ago or is still downloading, and list it at the end.
+- For a note that did not exist on this device before there is no hint, and after a restart the command keeps its date.
+- The plugin recognizes these notes by the internals of Obsidian Sync. If a new Obsidian version changes them, the plugin tells you that the protection does not work.
+- iCloud, Syncthing, Dropbox, and Git give the plugin no way to tell a synced note from your own edit. There, turn on **Automatic dates** only on the devices where you edit.
 
 > I renamed or moved a note. Does the plugin lose track of it?
 
@@ -279,7 +291,7 @@ No. There is a minimum 30-second interval between updates (configurable: 5-300 s
 
 ## Sync and version control
 
-The plugin stores a local cache file `hash-cache.json` inside its data directory (`.obsidian/plugins/frontmatter-date-manager/`). This file contains SHA-256 hashes used for content change detection. It rebuilds automatically on startup, so excluding it is safe and recommended.
+The plugin stores a local cache file `hash-cache.json` inside its data directory (`.obsidian/plugins/frontmatter-date-manager/`). This file contains SHA-256 hashes used for content change detection. It rebuilds automatically on startup, so excluding it is safe and recommended. Deleting it loses one thing: the dates of notes edited on another device that you have not set yet (see the question about syncing above).
 
 **Why exclude:** the cache updates on every file edit, so multiple devices modify it independently - causing frequent sync conflicts and unnecessary traffic. Since it rebuilds automatically, syncing provides no benefit.
 

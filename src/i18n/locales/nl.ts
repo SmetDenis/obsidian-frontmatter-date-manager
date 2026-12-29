@@ -76,6 +76,12 @@ export const STRINGS_NL: Strings = {
       'Automatische datums zijn uitgeschakeld, dus er is niets om te pauzeren.',
     automaticDatesOffSkipped:
       'Automatische datums zijn uitgeschakeld, dus deze notitie is niet bijgewerkt.',
+    ignoredJustArrived:
+      'Deze notitie is net binnengekomen van een ander apparaat. Als er nu een datum wordt geschreven, kan tekst verdwijnen die daar nog wordt getypt. Probeer het over een minuut opnieuw.',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager, {file}: deze notitie is op een ander apparaat bewerkt, maar de datum van die bewerking is niet ingesteld. Voer de opdracht "{command}" uit om die in te stellen.',
+    syncNotRecognized:
+      'Frontmatter Date Manager herkent notities die via Obsidian Sync binnenkomen niet in deze versie van Obsidian. Schakel automatische datums uit op apparaten waarop je geen notities bewerkt, zodat er geen tekst verloren gaat, en meld dit aan de auteur van de plug-in.',
     malformedFrontmatter:
       'Frontmatter Date Manager: mislukt\nOnjuiste eigenschappen in dit bestand: {filePath}\n\n{message}',
   },
@@ -103,6 +109,8 @@ export const STRINGS_NL: Strings = {
       "Geen geldige eigenschapsnaam: {names}. Elk deel rond '>' heeft een naam nodig - pas dit aan in de plug-ininstellingen.",
     skippedUnsavedChanges:
       'De notitie heeft niet-opgeslagen wijzigingen in een open editor. Sla deze op of sluit deze en voer daarna een nieuwe voorvertoning uit.',
+    skippedJustArrived:
+      'Obsidian Sync heeft deze notitie net van een ander apparaat binnengehaald of staat op het punt dat te doen. Als er nu wordt geschreven, kan tekst verdwijnen die daar nog wordt getypt. Voer over een minuut een nieuwe voorvertoning uit.',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

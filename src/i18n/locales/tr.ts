@@ -76,6 +76,12 @@ export const STRINGS_TR: Strings = {
       'Otomatik tarihler kapalı olduğundan duraklatılacak bir şey yok.',
     automaticDatesOffSkipped:
       'Otomatik tarihler kapalı olduğundan bu not güncellenmedi.',
+    ignoredJustArrived:
+      'Bu not başka bir cihazdan az önce geldi. Şimdi tarih yazmak, orada hâlâ yazılmakta olan metni silebilir. Bir dakika sonra yeniden deneyin.',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager, {file}: bu not başka bir cihazda düzenlendi, ancak o düzenlemenin tarihi yazılmadı. Yazmak için "{command}" komutunu çalıştırın.',
+    syncNotRecognized:
+      "Frontmatter Date Manager, Obsidian'ın bu sürümünde Obsidian Sync ile gelen notları tanıyamıyor. Metin kaybetmemek için not düzenlemediğiniz cihazlarda otomatik tarihleri kapatın ve durumu eklentinin yazarına bildirin.",
     malformedFrontmatter:
       'Frontmatter Date Manager başarısız oldu\nBu dosyada bozuk özellikler var: {filePath}\n\n{message}',
   },
@@ -102,6 +108,8 @@ export const STRINGS_TR: Strings = {
       "Geçerli bir özellik adı değil: {names}. '>' etrafındaki her parçanın bir adı olmalıdır - eklenti ayarlarında düzeltin.",
     skippedUnsavedChanges:
       'Notta açık bir düzenleyicide kaydedilmemiş değişiklikler var. Kaydedin veya kapatın, ardından yeni bir önizleme çalıştırın.',
+    skippedJustArrived:
+      'Obsidian Sync bu notu başka bir cihazdan az önce getirdi ya da getirmek üzere. Şimdi yazmak, orada hâlâ yazılmakta olan metni silebilir. Bir dakika sonra yeni bir önizleme çalıştırın.',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

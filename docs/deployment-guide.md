@@ -40,5 +40,5 @@ The repo ships an `obsidian-plugin-release` skill that drives the full gated flo
 ## Manual / local verification before release
 
 - `make build` produces `dist/`; `make local-test` (with `OBSIDIAN_VAULT_TEST`) copies it into a real vault for a final smoke test.
-- Optionally run `make test-e2e` (Node <= 22) for the real-Obsidian seams.
+- Optionally run `make test-e2e` (Node <= 24) for the real-Obsidian seams, and `make test-e2e-pair` when anything that writes into notes has changed.
 - Disclosures (capability scorecard) are confirmed via the Developer-Dashboard preview scan on the branch/tag/commit. See `CLAUDE.md` -> Capability disclosures.
