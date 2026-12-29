@@ -271,6 +271,20 @@ describe('shouldFileBeIgnored - Excalidraw drawings', () => {
     ).toBe(false);
   });
 
+  it('keeps a drawing excluded when it gets indexed while its file is being read', async () => {
+    const plugin = createPluginWithVaultRead(
+      { trackExcalidraw: false },
+      '---\nexcalidraw-plugin: parsed\n---\n\ndrawing body',
+      { 'excalidraw-plugin': 'parsed' },
+    );
+    vi.spyOn(plugin.app.metadataCache, 'getFileCache').mockReturnValueOnce(
+      null,
+    );
+    expect(
+      await plugin.shouldFileBeIgnored(createTFile('art/unindexed.md')),
+    ).toEqual({ ignored: true, reason: 'excalidraw' });
+  });
+
   it('does not treat a cache-missed drawing as excluded while tracking is on', async () => {
     const plugin = createPluginWithVaultRead(
       {},

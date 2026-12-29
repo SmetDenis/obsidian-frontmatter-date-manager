@@ -38,7 +38,7 @@ The architecture map (entry point, bulk modals, pure helpers, key patterns) live
 ## Tests
 
 - **Unit (vitest)** is required for any logic change: `make test` (or `make test-watch`). Pure functions and each modal's compute/rebuild seams are unit-tested; never weaken the `created`/`updated`/body safety assertions.
-- **E2E (real Obsidian, WebdriverIO)** covers only the seams the unit mock cannot reach (real `processFrontMatter` serialization, on-disk number-vs-string, self-trigger suppression, the bulk-modal DOM). Don't duplicate pure logic here. Run with `make test-e2e` (all) or `make test-e2e-spec SPEC=<name>` (one). **Requires Node <= 22 locally** (WebdriverIO 9.x can't open a session on Node 26). E2E is manual / pre-release, not CI. Scenario list and details: [`e2e/README.md`](e2e/README.md).
+- **E2E (real Obsidian, WebdriverIO)** covers only the seams the unit mock cannot reach (real `processFrontMatter` serialization, on-disk number-vs-string, self-trigger suppression, the bulk-modal DOM). Don't duplicate pure logic here. Run with `make test-e2e` (all) or `make test-e2e-spec SPEC=<name>` (one). **Requires Node <= 24 locally** (WebdriverIO 9.x can't open a session on Node 26). E2E is manual / pre-release, not CI. Scenario list and details: [`e2e/README.md`](e2e/README.md).
 
 ## Community-store constraints
 

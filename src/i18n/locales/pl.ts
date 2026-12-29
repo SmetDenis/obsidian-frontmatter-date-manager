@@ -76,6 +76,12 @@ export const STRINGS_PL: Strings = {
       'Automatyczne daty są wyłączone, więc nie ma nic do wstrzymania.',
     automaticDatesOffSkipped:
       'Automatyczne daty są wyłączone, więc ta notatka nie została zaktualizowana.',
+    ignoredJustArrived:
+      'Ta notatka właśnie dotarła z innego urządzenia. Zapisanie daty teraz mogłoby usunąć tekst, który ktoś tam jeszcze pisze. Spróbuj ponownie za minutę.',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager, {file}: tę notatkę zmieniono na innym urządzeniu, ale data tamtej zmiany nie jest ustawiona. Aby ją ustawić, uruchom polecenie „{command}”.',
+    syncNotRecognized:
+      'Frontmatter Date Manager nie rozpoznaje notatek, które przychodzą przez Obsidian Sync, w tej wersji Obsidiana. Aby nie stracić tekstu, wyłącz automatyczne daty na urządzeniach, na których nie edytujesz notatek, i zgłoś to autorowi wtyczki.',
     malformedFrontmatter:
       'Frontmatter Date Manager: niepowodzenie\nNieprawidłowe właściwości w pliku: {filePath}\n\n{message}',
   },
@@ -102,6 +108,8 @@ export const STRINGS_PL: Strings = {
       "Nieprawidłowa nazwa właściwości: {names}. Każda część wokół '>' musi mieć nazwę - popraw ją w ustawieniach wtyczki.",
     skippedUnsavedChanges:
       'Notatka ma niezapisane zmiany w otwartym edytorze. Zapisz ją lub zamknij, a następnie uruchom nowy podgląd.',
+    skippedJustArrived:
+      'Obsidian Sync właśnie przyniósł tę notatkę z innego urządzenia albo zaraz to zrobi. Zapis teraz mógłby usunąć tekst, który ktoś tam jeszcze pisze. Uruchom nowy podgląd za minutę.',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

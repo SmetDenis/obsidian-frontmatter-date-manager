@@ -107,9 +107,10 @@ export default defineConfig(
     'src/__tests__/**',
     'src/__mocks__/**',
     'vitest.config.ts',
-    // wdio runner config (TS-typed .mts); the obsidianmd TS parser only covers
+    // wdio runner configs (TS-typed .mts); the obsidianmd TS parser only covers
     // **/*.ts, so .mts is treated like the other excluded runner/build configs.
     'e2e/wdio.conf.mts',
+    'e2e/pair/wdio.conf.mts',
     'tmp/**',
     // Downloaded Obsidian builds and third-party community plugins the e2e
     // runner installs (Excalidraw); generated, gitignored, and not ours to lint.

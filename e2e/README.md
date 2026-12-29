@@ -178,6 +178,29 @@ here.
   Note the whole spec needs `enableContentHashCheck` on - suppression acts only
   through the hash cache - so `beforeEach` sets it explicitly.
 
+- `specs/obsidian-sync.e2e.ts` - notes that arrive through Obsidian Sync (issue
+  #34). The built-in Sync engine is real; only the server is a stand-in
+  (`helpers/syncServer.ts`: a directory of numbered revisions), so no account
+  or network is needed. It is also the alarm for an Obsidian release that
+  changes the internals the recognition rests on.
+  - OS1 - a downloaded note with a stale date is not written into and nothing is
+    sent back; Sync's queue still holds the revision when `modify` fires; the
+    next local edit is dated once.
+  - OS2 - the same for a note open in the editor and for one that starts with a
+    byte order mark.
+  - OS3 - the manual command refuses for a minute, the hint then comes to the
+    open note, and the command writes the time of the edit without counting it.
+  - OS4 - a note new on this device: opening it writes no last-opened date, the
+    command refuses, a bulk run lists it as skipped, nothing is written into it.
+
+**Two Obsidians (`pair/`, `make test-e2e-pair`, ~3 min, not part of
+`make test-e2e`):** two processes share one stand-in server. One types into
+eight notes, steadily and in bursts, half of them dated by its own plugin; the
+other sits idle with automatic dates on. No typed word may be missing on either,
+and the idle one must send nothing back. The stand-in accepts revisions in the
+order they arrive - an assumption, the real server's behavior is not known. Run
+it after touching anything that writes into a note without the user asking.
+
 **Group B - bulk operations (full UI-driven, all five modals):**
 
 - `specs/bulk-populate.e2e.ts` - fill-missing (blue Run) and overwrite-all
@@ -355,8 +378,8 @@ pipeline.
 
 ## Notes
 
-- `browserVersion: '1.15.0'` pins the Obsidian app (the latest public release
-  when the pin was set, 2026-11-11) and `installerVersion: 'earliest'` picks
+- `browserVersion: '1.16.2'` pins the Obsidian app (the latest public release
+  when the pin was set, 2026-12-29) and `installerVersion: 'earliest'` picks
   the oldest compatible installer. Bump the pin deliberately and re-run the whole suite. The plugin's
   1.13 floor is not run by e2e.
 - Testing Obsidian **beta** builds needs an Insider (Catalyst) account via

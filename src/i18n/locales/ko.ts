@@ -74,6 +74,12 @@ export const STRINGS_KO: Strings = {
     nothingToPause: '자동 날짜가 꺼져 있어 일시 중지할 것이 없습니다.',
     automaticDatesOffSkipped:
       '자동 날짜가 꺼져 있어 이 노트는 업데이트되지 않았습니다.',
+    ignoredJustArrived:
+      '이 노트는 방금 다른 기기에서 도착했습니다. 지금 날짜를 기록하면 그 기기에서 아직 입력 중인 글이 사라질 수 있습니다. 1분 후에 다시 시도하세요.',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager, {file}: 이 노트는 다른 기기에서 편집되었지만 그 편집의 날짜가 기록되지 않았습니다. 날짜를 넣으려면 "{command}" 명령을 실행하세요.',
+    syncNotRecognized:
+      'Frontmatter Date Manager가 이 버전의 Obsidian에서 Obsidian Sync로 들어오는 노트를 인식하지 못합니다. 글이 사라지지 않도록 노트를 편집하지 않는 기기에서는 자동 날짜를 끄고, 플러그인 제작자에게 알려 주세요.',
     malformedFrontmatter:
       'Frontmatter Date Manager 실패\n이 파일의 속성 형식이 잘못되었습니다: {filePath}\n\n{message}',
   },
@@ -100,6 +106,8 @@ export const STRINGS_KO: Strings = {
       "올바른 속성 이름이 아닙니다: {names}. '>' 양쪽의 각 부분에는 이름이 있어야 합니다 - 플러그인 설정에서 고치세요.",
     skippedUnsavedChanges:
       '이 노트에는 열려 있는 편집기에 저장되지 않은 변경 사항이 있습니다. 저장하거나 닫은 후 새 미리보기를 실행하세요.',
+    skippedJustArrived:
+      'Obsidian Sync가 이 노트를 다른 기기에서 방금 가져왔거나 곧 가져옵니다. 지금 기록하면 그 기기에서 아직 입력 중인 글이 사라질 수 있습니다. 1분 후에 새 미리보기를 실행하세요.',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

@@ -19,8 +19,7 @@ function setup() {
   file.stat = { ctime: NOW - 60_000, mtime: NOW, size: NOTE.length };
   let text = NOTE;
   const sync = {
-    syncingPath: '',
-    newServerFiles: [] as { path: string; hash: string }[],
+    newServerFiles: [] as { path: string; hash: string; mtime: number }[],
   };
   const lookup = vi.fn(() => ({ enabled: true, instance: sync }));
   let modify: (f: TFile) => void;
@@ -39,6 +38,7 @@ function setup() {
         if (event === 'modify') modify = handler;
       },
       read: async () => text,
+      readBinary: async () => new TextEncoder().encode(text).buffer,
     },
     metadataCache: {
       getFileCache: () => ({ frontmatter: { updated: UPDATED } }),
@@ -54,11 +54,13 @@ function setup() {
 
   // Sync removes the pending entry before the debounce timer fires.
   function receive(content = NOTE, remote = content, path = file.path) {
-    sync.syncingPath = path;
-    sync.newServerFiles.push({ path, hash: plugin.hashString(remote) });
+    sync.newServerFiles.push({
+      path,
+      hash: plugin.hashString(remote),
+      mtime: file.stat.mtime,
+    });
     edit(content);
     sync.newServerFiles.length = 0;
-    sync.syncingPath = '';
   }
 
   return { plugin, file, edit, receive, writes, lookup, processFrontMatter };
@@ -127,7 +129,7 @@ describe('Obsidian Sync downloads (#34)', () => {
     const { file, lookup, edit, writes } = setup();
     lookup.mockReturnValue({
       enabled: true,
-      instance: { syncingPath: file.path, newServerFiles: [] },
+      instance: { newServerFiles: [] },
     });
     edit(NOTE);
     await vi.advanceTimersByTimeAsync(15_000);
@@ -187,11 +189,14 @@ describe('Obsidian Sync downloads (#34)', () => {
     );
   });
 
-  it('does not suppress an explicit manual command', async () => {
+  it('refuses the manual command while the revision has just arrived', async () => {
     const { plugin, file, receive, writes } = setup();
     receive();
-    await plugin.handleFileChange(file, 'manual');
+    expect(await plugin.handleFileChange(file, 'manual')).toEqual({
+      status: 'ignored',
+      reason: 'just-arrived',
+    });
     await vi.advanceTimersByTimeAsync(15_000);
-    expect(writes).toHaveLength(1);
+    expect(writes).toEqual([]);
   });
 });

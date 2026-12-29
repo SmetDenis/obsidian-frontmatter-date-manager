@@ -81,6 +81,12 @@ export const STRINGS_JA: Strings = {
       '自動日付更新はオフになっているため、停止するものはありません。',
     automaticDatesOffSkipped:
       '自動日付更新はオフになっているため、このノートは更新されませんでした。',
+    ignoredJustArrived:
+      'このノートは別のデバイスから届いたばかりです。今日付を書き込むと、そちらでまだ入力中の文章が失われるおそれがあります。1分後にもう一度お試しください。',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager, {file}: このノートは別のデバイスで編集されましたが、その編集の日付が設定されていません。設定するには、コマンド「{command}」を実行してください。',
+    syncNotRecognized:
+      'Frontmatter Date Manager は、このバージョンの Obsidian では Obsidian Sync から届いたノートを認識できません。文章が失われないように、ノートを編集しないデバイスでは自動日付更新をオフにし、プラグインの作者に報告してください。',
     malformedFrontmatter:
       'Frontmatter Date Manager: 失敗しました\nこのファイルのプロパティが不正です: {filePath}\n\n{message}',
   },
@@ -108,6 +114,8 @@ export const STRINGS_JA: Strings = {
       "有効なプロパティ名ではありません: {names}。'>' の前後の各部分に名前が必要です - プラグイン設定で修正してください。",
     skippedUnsavedChanges:
       'このノートには開いているエディタに未保存の変更があります。保存するか閉じてから、新しいプレビューを実行してください。',
+    skippedJustArrived:
+      'Obsidian Sync がこのノートを別のデバイスから届けたばかりか、まもなく届けるところです。今書き込むと、そちらでまだ入力中の文章が失われるおそれがあります。1分後に新しいプレビューを実行してください。',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

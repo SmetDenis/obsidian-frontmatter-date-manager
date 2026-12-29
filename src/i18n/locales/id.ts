@@ -76,6 +76,12 @@ export const STRINGS_ID: Strings = {
       'Tanggal otomatis nonaktif, jadi tidak ada yang perlu dijeda.',
     automaticDatesOffSkipped:
       'Tanggal otomatis nonaktif, jadi catatan ini tidak diperbarui.',
+    ignoredJustArrived:
+      'Catatan ini baru saja tiba dari perangkat lain. Menulis tanggal sekarang dapat menghapus teks yang masih diketik di sana. Coba lagi dalam satu menit.',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager, {file}: catatan ini diedit di perangkat lain, tetapi tanggal pengeditan itu belum diisi. Untuk mengisinya, jalankan perintah "{command}".',
+    syncNotRecognized:
+      'Frontmatter Date Manager tidak dapat mengenali catatan yang tiba melalui Obsidian Sync di versi Obsidian ini. Agar teks tidak hilang, nonaktifkan tanggal otomatis di perangkat tempat Anda tidak mengedit catatan, dan laporkan hal ini kepada pembuat plugin.',
     malformedFrontmatter:
       'Frontmatter Date Manager gagal\nProperti rusak pada berkas ini: {filePath}\n\n{message}',
   },
@@ -102,6 +108,8 @@ export const STRINGS_ID: Strings = {
       "Nama properti tidak valid: {names}. Setiap bagian di sekitar '>' harus memiliki nama - perbaiki di pengaturan plugin.",
     skippedUnsavedChanges:
       'Catatan ini memiliki perubahan yang belum disimpan di editor yang terbuka. Simpan atau tutup catatan tersebut, lalu jalankan pratinjau baru.',
+    skippedJustArrived:
+      'Obsidian Sync baru saja membawa catatan ini dari perangkat lain atau akan segera membawanya. Menulis sekarang dapat menghapus teks yang masih diketik di sana. Jalankan pratinjau baru dalam satu menit.',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

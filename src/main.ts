@@ -5,8 +5,10 @@ import {
   Plugin,
   TAbstractFile,
   TFile,
+  getFrontMatterInfo,
   normalizePath,
   parseLinktext,
+  parseYaml,
 } from 'obsidian';
 import { format, parse, add, isAfter } from 'date-fns';
 import { tz } from '@date-fns/tz';
@@ -48,7 +50,15 @@ import {
   MODIFY_DEBOUNCE_MS,
   RENAME_SUPPRESSION_MAX_BYTES,
   RENAME_SUPPRESSION_MAX_SOURCES,
+  STALE_DATE_HINT_SEC,
+  SYNC_SETTLE_MS,
 } from './constants';
+import {
+  isRevisionQueued,
+  isSyncUnreadable,
+  PendingRevision,
+  pendingRevisions,
+} from './obsidianSync';
 import {
   RefSnapshot,
   Replacement,
@@ -62,20 +72,38 @@ import {
 export interface HashCacheEntry {
   hash: string;
   lastAccessed: number;
+  owed?: OwedDate;
 }
 
-// Only the two fields needed while Obsidian Sync applies a revision.
-interface SyncState {
-  syncingPath: string | null;
-  newServerFiles: {
-    path: string;
-    hash: string;
-    deleted?: boolean;
-    folder?: boolean;
-  }[];
+// The date of an edit made on another device and brought by Obsidian Sync
+// without a fresh `updated`. The plugin never writes into such a note on its
+// own (the write would travel back and can overwrite text still being typed
+// there); it remembers the date, and the "Update timestamps for current file"
+// command writes it. Kept in the hash cache because it cannot be recomputed:
+// the file's own mtime moves with the next write.
+export interface OwedDate {
+  /** When the note was edited, by the clock of the device that edited it. */
+  at: number;
+  /** `updated` as it stood then; null when missing. Any other value on disk
+   *  means somebody has set the date since, and nothing is owed any more. */
+  seen: string | null;
 }
 
-// Cancel a queued write without caching the superseded snapshot.
+// A revision Obsidian Sync was applying when `modify` fired, and what the
+// comparison of the file with it has shown.
+// - 'adopted': the file is that revision, byte for byte.
+// - 'differs': a local edit or a merge - the ordinary pipeline dates it.
+// - 'unverified': the file could not be read, or was not read on purpose (its
+//   path is excluded, or it is new here); nothing may be written yet.
+interface IncomingRevision {
+  candidates: PendingRevision[];
+  receivedAt: number;
+  state: 'checking' | 'adopted' | 'differs' | 'unverified';
+  check: Promise<void>;
+}
+
+// Thrown from a processFrontMatter callback when a download has overtaken the
+// pass: the values were computed for a text that is no longer there.
 class SupersededBySync extends Error {}
 
 // Why shouldFileBeIgnored skipped a file. Carried up to the manual command so
@@ -99,7 +127,8 @@ export type FileChangeIgnoreReason =
   | 'no-date-keys'
   | 'invalid-property-name'
   | 'invalid-file-times'
-  | 'automatic-dates-off';
+  | 'automatic-dates-off'
+  | 'just-arrived';
 
 // Thrown from a processFrontMatter callback that ended up writing nothing.
 // Obsidian re-serializes the whole frontmatter after the callback returns, so
@@ -203,11 +232,30 @@ export function ignoreReasonToNotice(reason: FileChangeIgnoreReason): string {
       return strings.notices.ignoredInvalidFileTimes;
     case 'automatic-dates-off':
       return strings.notices.automaticDatesOffSkipped;
+    case 'just-arrived':
+      return strings.notices.ignoredJustArrived;
     case 'no-path':
     case 'not-markdown':
     case 'not-a-file':
       return strings.notices.ignoredNotMarkdown;
   }
+}
+
+// hash-cache.json is external input like data.json: a malformed owed date must
+// not reach formatDate, nor cost the entry its hash.
+function isOwedDate(value: unknown): value is OwedDate {
+  if (typeof value !== 'object' || value === null) return false;
+  const { at, seen } = value as Record<string, unknown>;
+  return (
+    typeof at === 'number' &&
+    Number.isFinite(at) &&
+    (seen === null || typeof seen === 'string')
+  );
+}
+
+function hasByteOrderMark(bytes: ArrayBuffer): boolean {
+  const [a, b, c] = new Uint8Array(bytes, 0, Math.min(3, bytes.byteLength));
+  return a === 0xef && b === 0xbb && c === 0xbf;
 }
 
 const HASH_CACHE_FILE = 'hash-cache.json';
@@ -244,10 +292,15 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
   // downgrade a manual retry into automatic work that the master switch drops.
   private manualPending = new Set<string>();
   private processingFiles = new Set<string>();
-  // The pending Sync entry disappears before the per-file debounce runs.
-  // Keep only its digest, keyed by file identity so a replacement at the
-  // same path cannot inherit it.
-  private incomingSyncHashes = new WeakMap<TFile, string>();
+  // The revision Obsidian Sync brought with the file's LATEST modify event. Any
+  // later event replaces or removes it, so its identity doubles as "nothing has
+  // happened to this note since". Keyed by file identity, so a rename keeps it
+  // and a replacement at the same path cannot inherit it.
+  private incoming = new WeakMap<TFile, IncomingRevision>();
+  // The last adopted revision: when it arrived and the hash of its tracked text.
+  // Outlives `incoming`, which any later event removes, and does not depend on
+  // the hash cache, which can lose an entry at any moment.
+  private arrivals = new WeakMap<TFile, { at: number; hash: string }>();
   // Tracks the mtime set by the last plugin write per file.
   // Used to detect self-triggered modify events (processFrontMatter fires modify
   // after writing). Checked before shouldFileBeIgnored to avoid unnecessary
@@ -272,6 +325,10 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
   bulkRunning = false;
   private _sessionInversionNoticeShown = false;
   private _sessionSkipNoticeShown = false;
+  private _sessionStaleDateHintShown = false;
+  private _sessionSyncWarningShown = false;
+  private _staleDateHintTimer: number | null = null;
+  private unloaded = false;
   // Injected in tests; in prod uses real Notice.
   _noticeFactory: (message: string, timeout?: number) => void = (m, t) => {
     new Notice(m, t);
@@ -300,6 +357,84 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       }),
       10000,
     );
+  }
+
+  // Downloads are recognized by Sync's internal queue. Should a future Obsidian
+  // change it, the protection would silently stop working - say so instead,
+  // once per session. No timeout: it concerns the user's text, and nobody may
+  // be at this device right now.
+  private warnIfSyncUnreadable(): void {
+    if (this._sessionSyncWarningShown) return;
+    if (!this.automaticDatesAllowed() || !isSyncUnreadable(this.app)) return;
+    this._sessionSyncWarningShown = true;
+    this._noticeFactory(strings.notices.syncNotRecognized, 0);
+  }
+
+  // Tells the user, once per session, that the note in front of them was edited
+  // on another device and the date of that edit is not set, and how to set it.
+  // Only for a clear lag: a device with the plugin may still be sending its own.
+  private hintStaleDateOnce(file: TFile): void {
+    if (this._sessionStaleDateHintShown) return;
+    if (!this.settings.enableAutoUpdate) return;
+    const owed = this.hashCache[file.path]?.owed;
+    if (!owed) return;
+    if (this.ignoreReasonByPath(file) !== null) return;
+    // Not now, but the note may stay open: look again later. While the note is
+    // settling or a revision is queued the command would refuse, so advising it
+    // would be wrong.
+    const settlesIn = this.settlesIn(file);
+    if (
+      settlesIn > 0 ||
+      this.bulkRunning ||
+      this.isPaused() ||
+      isRevisionQueued(this.app, file.path)
+    ) {
+      this.scheduleStaleDateHint(settlesIn || SYNC_SETTLE_MS);
+      return;
+    }
+
+    // The metadata cache can lag behind the download; a value other than the
+    // recorded one proves nothing either way, so stay silent.
+    const cached: Record<string, unknown> | undefined =
+      this.app.metadataCache.getFileCache(file)?.frontmatter;
+    const value = readTarget(cached, this.propertyPaths().updated).value as
+      | string
+      | number
+      | null
+      | undefined;
+    if ((value == null ? null : String(value)) !== owed.seen) return;
+    // A note with no date (an empty one counts as none) has no lag to weigh.
+    if (value) {
+      const lag = this.updatedLagSec(value, owed.at) ?? 0;
+      if (lag <= STALE_DATE_HINT_SEC + this.settings.minSecondsBetweenSaves) {
+        return;
+      }
+    }
+
+    this._sessionStaleDateHintShown = true;
+    // No timeout: the note may sit open on a device nobody is looking at.
+    this._noticeFactory(
+      t(strings.notices.syncedNoteKeptDate, {
+        file: file.path,
+        command: strings.commands.updateCurrentFile,
+      }),
+      0,
+    );
+  }
+
+  // For a note that is already open, `file-open` never fires: look again once
+  // the note has been quiet long enough for the command to accept it. One timer
+  // is enough, since only the active note can get the hint; it stops by itself
+  // when that note is owed nothing.
+  private scheduleStaleDateHint(delayMs = SYNC_SETTLE_MS): void {
+    if (this._sessionStaleDateHintShown || this._staleDateHintTimer !== null) {
+      return;
+    }
+    this._staleDateHintTimer = window.setTimeout(() => {
+      this._staleDateHintTimer = null;
+      const file = this.app.workspace.getActiveFile();
+      if (file) this.hintStaleDateOnce(file);
+    }, delayMs);
   }
 
   parseDate(input: number | string): Date | undefined {
@@ -364,6 +499,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     // callback at once when the layout is already ready (plugin enabled later).
     this.app.workspace.onLayoutReady(() => {
       this.setupCreateHandler();
+      this.warnIfSyncUnreadable();
     });
     this.setupFileOpenHandler();
     this.setupStatusBar();
@@ -513,7 +649,10 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
                       .join('\n'),
                   );
                 } else if (result.status === 'ignored') {
-                  new Notice(ignoreReasonToNotice(result.reason));
+                  // refuseJustArrived has already said why.
+                  if (result.reason !== 'just-arrived') {
+                    new Notice(ignoreReasonToNotice(result.reason));
+                  }
                 } else {
                   // handleFileChange already shows a detailed Notice for
                   // malformed YAML; for any other failure surface the real
@@ -714,84 +853,272 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     return result.join('\n');
   }
 
-  // Vault.modify has no public origin flag. In Obsidian 1.15.1 Sync keeps
-  // the current download in newServerFiles until the adapter has emitted
-  // modify. Capture it synchronously. An upload also sets syncingPath, so
-  // neither that path alone nor a recent mtime proves a download.
-  private incomingSyncHash(path: string): string | undefined {
-    try {
-      const app = this.app as unknown as {
-        internalPlugins?: {
-          getPluginById(
-            id: string,
-          ): { enabled: boolean; instance?: SyncState } | null;
-        };
-      };
-      const sync = app.internalPlugins?.getPluginById('sync');
-      if (!sync?.enabled) return;
-      const state = sync.instance;
-      if (state?.syncingPath !== path || !Array.isArray(state.newServerFiles))
-        return;
-      const entry = state.newServerFiles.find((item) => item.path === path);
-      if (
-        entry &&
-        !entry.deleted &&
-        !entry.folder &&
-        typeof entry.hash === 'string'
-      ) {
-        return entry.hash;
-      }
-    } catch {
-      // Internal API unavailable or changed. Keep ordinary edit detection.
+  // ---------------------------------------------------------------------------
+  // Revisions brought by Obsidian Sync (issue #34)
+  //
+  // Sync uploads a note without saying which revision it was based on. A date
+  // written into a note that has just been downloaded therefore goes back as a
+  // new revision of the OLD text, and can win over what is being typed on the
+  // other device. So a downloaded revision is adopted as it is: no `updated`, no
+  // `created`, no counter, no post-update command.
+  //
+  // A download is proven only by its content: the file's raw bytes hash to a
+  // revision waiting in Sync's queue (see obsidianSync.ts). The comparison runs
+  // at once, in the `modify` event, because Sync drops the queue entry long
+  // before the 2 s debounce ends.
+  // ---------------------------------------------------------------------------
+
+  // Called synchronously for every `modify`, whether or not automatic dates are
+  // on: a pass queued earlier, or the manual command, may still meet the note.
+  //
+  // `created`: the note is new on this device. It is not read then - a first sync
+  // brings the whole vault -, the revision is only remembered.
+  private trackIncomingRevision(file: TFile, created = false): void {
+    this.warnIfSyncUnreadable();
+    const candidates = pendingRevisions(this.app, file.path);
+    if (candidates.length === 0) {
+      this.incoming.delete(file);
+      return;
     }
-    return undefined;
+    // An attachment or an excluded note is not read either. The revision is
+    // remembered all the same: the note can be moved to a tracked folder before
+    // its pass runs. Whichever pass comes first makes the comparison.
+    const skip = created || this.ignoreReasonByPath(file) !== null;
+    const revision: IncomingRevision = {
+      candidates,
+      receivedAt: Date.now(),
+      state: skip ? 'unverified' : 'checking',
+      check: Promise.resolve(),
+    };
+    this.incoming.set(file, revision);
+    if (!skip) revision.check = this.checkIncomingRevision(file, revision);
   }
 
-  async shouldFileBeIgnored(
+  // readBinary, not read: Obsidian strips a byte order mark from text, while
+  // Sync hashes the bytes as they are. The read joins the adapter's queue behind
+  // Sync's own write.
+  private async checkIncomingRevision(
     file: TFile,
-    options?: { skipHashCheck?: boolean; incomingHash?: string },
-  ): Promise<
-    | { ignored: true; reason: IgnoreReason }
-    | { ignored: false; fileContent: string }
-  > {
-    if (!file.path) {
-      return { ignored: true, reason: 'no-path' };
+    revision: IncomingRevision,
+  ): Promise<void> {
+    let bytes: ArrayBuffer;
+    try {
+      bytes = await this.app.vault.readBinary(file);
+    } catch (e) {
+      this.logError('Could not verify a synced revision:', file.path, e);
+      revision.state = 'unverified';
+      return;
     }
-    if (file.extension !== 'md') {
-      return { ignored: true, reason: 'not-markdown' };
+    // A newer event has made this revision irrelevant, or the plugin is gone:
+    // the cache and its flush timer must not be touched after an unload.
+    if (this.unloaded || this.incoming.get(file) !== revision) return;
+    // Synchronous from here on: an await would let a local edit slip in between
+    // the comparison and its consequences.
+    const hash = sha256(bytes);
+    const match = revision.candidates.find((item) => item.hash === hash);
+    revision.state = match ? 'adopted' : 'differs';
+    if (match) this.adoptRevision(file, bytes, match.mtime, revision);
+  }
+
+  // Waits for the comparison of the file with the revision Sync brought, and
+  // makes the one that was not made at the event or failed then. Everything that
+  // writes into the note or records its hash goes through here first: both make
+  // the plugin forget an uncompared revision, and the time of the edit with it.
+  private async compareIncoming(
+    file: TFile,
+  ): Promise<IncomingRevision | undefined> {
+    const revision = this.incoming.get(file);
+    if (!revision) return undefined;
+    await revision.check;
+    if (
+      revision.state === 'unverified' &&
+      this.incoming.get(file) === revision
+    ) {
+      revision.check = this.checkIncomingRevision(file, revision);
+      await revision.check;
     }
+    return revision;
+  }
+
+  private adoptRevision(
+    file: TFile,
+    bytes: ArrayBuffer,
+    editedAt: number,
+    revision: IncomingRevision,
+  ): void {
+    // A command waiting for its turn was given for the text this revision has
+    // replaced: end it here, or its timer would write into the new one later.
+    if (this.manualPending.delete(file.path)) this.refuseJustArrived();
+
+    // TextDecoder drops a byte order mark, exactly like Vault.read.
+    const content = new TextDecoder().decode(bytes).trim();
+    if (content.length === 0) return;
+    if (
+      !(this.settings.trackExcalidraw ?? true) &&
+      this.isExcalidrawFile(file, content)
+    ) {
+      return;
+    }
+
+    const hash = this.hashString(this.getContentForHashing(content));
+    this.arrivals.set(file, { at: revision.receivedAt, hash });
+    const previous = this.hashCache[file.path];
+    // A note with a byte order mark gets a second properties block from any
+    // write, so the plugin must not invite one: no date is owed there.
+    const updated = hasByteOrderMark(bytes) ? null : this.readUpdated(content);
+    let owed: OwedDate | undefined;
+    if (updated && previous?.hash === hash) {
+      // Only properties changed: nothing new to date. An earlier debt stands
+      // until `updated` changes, whoever changes it.
+      if (previous.owed?.seen === updated.seen) owed = previous.owed;
+    } else if (updated && this.isUpdatedStale(updated.value, editedAt)) {
+      owed = { at: editedAt, seen: updated.seen };
+    }
+    this.setHashCacheEntry(file.path, hash, owed);
+    this.evictOldestCacheEntries();
+    this.markHashCacheDirty();
+    if (owed) this.scheduleStaleDateHint();
+  }
+
+  // `updated` as the note's own text holds it - the metadata cache lags behind a
+  // download. null when the plugin does not manage it, or could not write it
+  // there (see PropertySkip), or the block is malformed.
+  private readUpdated(
+    content: string,
+  ): { value: string | number | null; seen: string | null } | null {
+    if (!(this.settings.enableModifiedTime ?? true)) return null;
+    const target = this.propertyPaths().updated;
+    if (!target.path) return null;
+    try {
+      const info = getFrontMatterInfo(content);
+      const parsed: unknown = info.exists ? parseYaml(info.frontmatter) : null;
+      const read = readTarget(
+        parsed as Record<string, unknown> | null | undefined,
+        target,
+      );
+      if (read.skip) return null;
+      const value = (read.value ?? null) as string | number | null;
+      return { value, seen: value === null ? null : String(value) };
+    } catch {
+      return null;
+    }
+  }
+
+  // Seconds `updated` is behind an edit; null when that cannot be told: the
+  // value is unreadable, or already reads the way the plugin would write it
+  // (compared raw first, as in computeFrontmatterUpdates: a format without a
+  // time of day, or an all-digit one, says nothing once parsed).
+  private updatedLagSec(value: string | number, editedAt: number) {
+    if (String(this.formatDate(new Date(editedAt))) === String(value)) {
+      return null;
+    }
+    const date = this.parseDate(value);
+    return date ? (editedAt - date.getTime()) / 1000 : null;
+  }
+
+  private isUpdatedStale(
+    value: string | number | null,
+    editedAt: number,
+  ): boolean {
+    if (!value) return true;
+    return (this.updatedLagSec(value, editedAt) ?? 0) > FRESHNESS_SEC;
+  }
+
+  // The owed date the manual command may write now: the tracked text is still
+  // the one that arrived, and nobody has set `updated` since.
+  private owedDateFor(file: TFile, content: string): number | undefined {
+    const owed = this.hashCache[file.path]?.owed;
+    if (!owed || !this.matchesCachedHash(file, content)) return undefined;
+    const updated = this.readUpdated(content);
+    if (updated?.seen !== owed.seen) return undefined;
+    return this.isUpdatedStale(updated.value, owed.at) ? owed.at : undefined;
+  }
+
+  // How long until the note counts as settled, in milliseconds; 0 when it does.
+  private settlesIn(file: TFile): number {
+    const at = this.arrivals.get(file)?.at;
+    if (at === undefined) return 0;
+    return Math.max(0, SYNC_SETTLE_MS - (Date.now() - at));
+  }
+
+  /**
+   * Whether somebody may be typing in this note on another device: Obsidian Sync
+   * brought it less than a minute ago, or a newer revision is on its way. For
+   * bulk writes and the last-opened date, which leave such a note alone.
+   */
+  isArriving(file: TFile): boolean {
+    const revision = this.incoming.get(file);
+    return (
+      this.settlesIn(file) > 0 ||
+      (revision !== undefined &&
+        revision.state !== 'differs' &&
+        Date.now() - revision.receivedAt < SYNC_SETTLE_MS) ||
+      isRevisionQueued(this.app, file.path)
+    );
+  }
+
+  // Whether this very text arrived less than a minute ago. A local edit on top
+  // of it does not match.
+  private hasJustArrived(file: TFile, content: string): boolean {
+    return (
+      this.settlesIn(file) > 0 &&
+      this.arrivals.get(file)?.hash ===
+        this.hashString(this.getContentForHashing(content))
+    );
+  }
+
+  private setHashCacheEntry(path: string, hash: string, owed?: OwedDate): void {
+    const entry: HashCacheEntry = { hash, lastAccessed: Date.now() };
+    if (owed) entry.owed = owed;
+    this.hashCache[path] = entry;
+  }
+
+  // The reasons that need nothing but the path and the metadata cache - checked
+  // before any file is read.
+  private ignoreReasonByPath(file: TFile): IgnoreReason | null {
+    if (!file.path) return 'no-path';
+    if (file.extension !== 'md') return 'not-markdown';
     // Canvas files are created as 'Canvas.md',
     // so the plugin will update "frontmatter" and break the file when it gets created
-    if (file.name.toLowerCase() === 'canvas.md') {
-      return { ignored: true, reason: 'canvas' };
-    }
+    if (file.name.toLowerCase() === 'canvas.md') return 'canvas';
 
     // Excalidraw drawings are tracked by default (they are regular Markdown
     // notes); the toggle is the one-click opt-out. A glob filter rule is not a
     // substitute for it: the `.excalidraw.md` suffix is an Excalidraw setting,
     // while the frontmatter marker is how Excalidraw itself classifies files.
     //
-    // Only the CACHED classification is consulted here, before the file is
-    // read. A cache miss is resolved further down from the file text instead
-    // of guessing: guessing "drawing" would silently stop dating an ordinary
-    // note that Obsidian has not indexed yet.
-    const trackExcalidraw = this.settings.trackExcalidraw ?? true;
-    const excalidrawClass = this.classifyExcalidraw(file);
-    if (!trackExcalidraw && excalidrawClass === 'drawing') {
-      return { ignored: true, reason: 'excalidraw' };
+    // Only the CACHED classification is consulted here. A cache miss is
+    // resolved by the callers from the file text instead of guessing: guessing
+    // "drawing" would silently stop dating an ordinary note that Obsidian has
+    // not indexed yet.
+    if (
+      !(this.settings.trackExcalidraw ?? true) &&
+      this.classifyExcalidraw(file) === 'drawing'
+    ) {
+      return 'excalidraw';
     }
 
-    // Filter rules check BEFORE reading file to avoid unnecessary I/O
     if (
       this._compiledRules.length > 0 &&
       isFileExcluded(file.path, this._compiledRules)
     ) {
-      return { ignored: true, reason: 'filter-rule' };
+      return 'filter-rule';
     }
+    return null;
+  }
+
+  async shouldFileBeIgnored(
+    file: TFile,
+    options?: { skipHashCheck?: boolean },
+  ): Promise<
+    | { ignored: true; reason: IgnoreReason }
+    | { ignored: false; fileContent: string }
+  > {
+    const byPath = this.ignoreReasonByPath(file);
+    if (byPath !== null) return { ignored: true, reason: byPath };
 
     // All path-based checks passed - now read the file
-    const raw = await this.app.vault.read(file);
-    const fileContent = raw.trim();
+    const fileContent = (await this.app.vault.read(file)).trim();
 
     if (fileContent.length === 0) {
       return { ignored: true, reason: 'empty' };
@@ -801,26 +1128,14 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     // marker can be read directly instead of trusting an index that has not
     // caught up yet.
     if (
-      !trackExcalidraw &&
-      excalidrawClass === 'unknown' &&
-      this.isExcalidrawContent(fileContent)
+      !(this.settings.trackExcalidraw ?? true) &&
+      this.isExcalidrawFile(file, fileContent)
     ) {
       return { ignored: true, reason: 'excalidraw' };
     }
 
     if (!options?.skipHashCheck && this.isContentUnchanged(file, fileContent)) {
       this.log('Ignoring file - SHA is the same');
-      return { ignored: true, reason: 'unchanged' };
-    }
-
-    // Sync hashes the entire file, including frontmatter and trailing
-    // whitespace. A local save or conflict merge can share the same path
-    // and mtime. Only the exact incoming revision becomes the baseline.
-    if (
-      options?.incomingHash &&
-      this.hashString(raw) === options.incomingHash
-    ) {
-      await this.populateCacheForFile(file, fileContent);
       return { ignored: true, reason: 'unchanged' };
     }
 
@@ -834,6 +1149,12 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
   // fill-missing path.
   private isContentUnchanged(file: TFile, fileContent: string): boolean {
     if (!this.settings.enableContentHashCheck) return false;
+    return this.matchesCachedHash(file, fileContent);
+  }
+
+  // The comparison alone, whatever the change-detection switch says: an adopted
+  // revision is recorded in the cache with the switch off, too.
+  private matchesCachedHash(file: TFile, fileContent: string): boolean {
     const entry = this.hashCache[file.path];
     if (!entry) return false;
     entry.lastAccessed = Date.now();
@@ -917,22 +1238,27 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
   }
 
   async populateCacheForFile(file: TFile, content?: string): Promise<void> {
-    const fileContent = content ?? (await this.app.vault.read(file)).trim();
-    const contentToHash = this.getContentForHashing(fileContent);
-    const sha = this.hashString(contentToHash);
-    this.hashCache[file.path] = { hash: sha, lastAccessed: Date.now() };
+    await this.populateCacheForFileDirect(file, content);
     this.evictOldestCacheEntries();
     this.markHashCacheDirty();
   }
 
+  // Keeps an owed date: a new hash is recorded for many reasons (a bulk write, a
+  // rename's link rewrite, a rebuild), and none of them sets `updated`. A date
+  // set by anyone is noticed by its value (see OwedDate.seen).
   async populateCacheForFileDirect(
     file: TFile,
     content?: string,
   ): Promise<void> {
+    // Let a revision being verified record itself first, or its text would be
+    // mistaken for one the plugin already knows.
+    await this.compareIncoming(file);
     const fileContent = content ?? (await this.app.vault.read(file)).trim();
-    const contentToHash = this.getContentForHashing(fileContent);
-    const sha = this.hashString(contentToHash);
-    this.hashCache[file.path] = { hash: sha, lastAccessed: Date.now() };
+    this.setHashCacheEntry(
+      file.path,
+      this.hashString(this.getContentForHashing(fileContent)),
+      this.hashCache[file.path]?.owed,
+    );
   }
 
   // Where the four plugin-managed properties are written - the single
@@ -1157,9 +1483,12 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
   // scheduled, and the out-of-order fix is not applied (it would rewrite an
   // existing value with no change to justify it - "Find out-of-order dates"
   // stays the explicit tool for that).
+  //
+  // `owedAt` (with fillMissingOnly): the edit was made on another device at that
+  // moment, so `updated` is set to it - and still nothing else is touched.
   private computeFrontmatterUpdates(
     file: TFile,
-    options?: { fillMissingOnly?: boolean },
+    options?: { fillMissingOnly?: boolean; owedAt?: number },
   ): {
     createdValue?: string | number;
     updatedValue?: string | number;
@@ -1249,7 +1578,9 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       const existingUpdated = updatedRead.value;
       const candidate = this.formatDate(mTime);
 
-      if (!existingUpdated) {
+      if (options?.owedAt !== undefined) {
+        result.updatedValue = this.formatDate(new Date(options.owedAt));
+      } else if (!existingUpdated) {
         // No prior value: write `updated` for this edit. Falsy 0/'' are treated
         // as "no value" too (pre-existing semantics; both are degenerate as a
         // stored date and converge to a write via the paths below regardless).
@@ -1367,19 +1698,54 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       return { status: 'ignored', reason: 'automatic-dates-off' };
     }
 
-    const incomingHash = this.incomingSyncHashes.get(file);
-    this.incomingSyncHashes.delete(file);
-
     // Detect self-triggered modify events: after processFrontMatter writes,
     // the file's mtime is updated. We stored that mtime right after the write
     // and compare here. Skip early to avoid unnecessary file reads and loops.
+    // Not for the command on a note that is owed a date: the token says nothing
+    // about that date, and the automatic pass still needs it.
     const lastMtime = this.lastPluginWriteMtime.get(file.path);
-    if (lastMtime !== undefined) {
+    const owes =
+      origin === 'manual' && this.hashCache[file.path]?.owed !== undefined;
+    if (!owes && lastMtime !== undefined) {
       this.lastPluginWriteMtime.delete(file.path);
-      if (!incomingHash && lastMtime === file.stat.mtime) {
+      if (lastMtime === file.stat.mtime) {
         return { status: 'ok', wrote: false };
       }
     }
+
+    const byPath = this.ignoreReasonByPath(file);
+    if (byPath !== null) return { status: 'ignored', reason: byPath };
+
+    // A newer revision of this note is on its way: somebody is typing on another
+    // device. A date written now would make Sync give up the download, merge and
+    // send the note back over that text. Checked before the file is read, since
+    // the wait lasts as long as the download does.
+    const queued = () => isRevisionQueued(this.app, file.path);
+    if (origin === 'auto' && queued()) {
+      this.scheduleRetry(file, MODIFY_DEBOUNCE_MS, origin);
+      return { status: 'ok', wrote: false, deferred: true };
+    }
+
+    // A revision Obsidian Sync brought: wait for the comparison with the file. An
+    // automatic pass leaves the adopted revision alone, and one that cannot be
+    // verified as well - without refreshing the hash, so the note's next edit is
+    // still detected.
+    const revision = await this.compareIncoming(file);
+    if (revision) {
+      if (this.incoming.get(file) !== revision) {
+        return this.overtakenResult(file, origin);
+      }
+      if (revision.state === 'unverified' || revision.state === 'checking') {
+        return origin === 'manual'
+          ? this.refuseJustArrived()
+          : { status: 'ok', wrote: false };
+      }
+      if (origin === 'auto' && revision.state === 'adopted') {
+        return { status: 'ignored', reason: 'unchanged' };
+      }
+    }
+    // Any later event replaces or removes the revision this pass started with.
+    const overtaken = () => this.incoming.get(file) !== revision;
 
     // The manual command must be able to add a missing date even when the
     // content has not changed (e.g. `created` deleted by hand, or never added
@@ -1388,14 +1754,30 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     // computes in fill-missing-only mode instead.
     const checkResult = await this.shouldFileBeIgnored(
       file,
-      origin === 'manual' ? { skipHashCheck: true } : { incomingHash },
+      origin === 'manual' ? { skipHashCheck: true } : undefined,
     );
+    if (overtaken()) return this.overtakenResult(file, origin);
     if (checkResult.ignored) {
       return { status: 'ignored', reason: checkResult.reason };
     }
+
+    // The command is an explicit request, but a write into a note that has just
+    // arrived is as dangerous as an automatic one: refuse with the reason. A
+    // local edit on top of it is dated as usual.
+    let owedAt: number | undefined;
+    if (origin === 'manual') {
+      if (queued() || this.hasJustArrived(file, checkResult.fileContent)) {
+        // This pass may carry the pending date of a local edit, too (one timer
+        // serves both): the refusal ends the request, not that date.
+        if (queued()) this.scheduleRetry(file, MODIFY_DEBOUNCE_MS, 'auto');
+        return this.refuseJustArrived();
+      }
+      owedAt = this.owedDateFor(file, checkResult.fileContent);
+    }
     const fillMissingOnly =
       origin === 'manual' &&
-      this.isContentUnchanged(file, checkResult.fileContent);
+      (owedAt !== undefined ||
+        this.isContentUnchanged(file, checkResult.fileContent));
 
     // Never write while an editor buffer of this file has unsaved changes -
     // Obsidian would merge the write into the live buffer and pop the
@@ -1424,6 +1806,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     // next save fires `modify`, which re-triggers this pipeline and lands the
     // stamp then.
     const block = await this.getWriteBlock(file);
+    if (overtaken()) return this.overtakenResult(file, origin);
     if (block === 'markdown' || block === 'excalidraw-busy') {
       this.log(
         block === 'markdown'
@@ -1453,7 +1836,10 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       };
     }
 
-    const updates = this.computeFrontmatterUpdates(file, { fillMissingOnly });
+    const updates = this.computeFrontmatterUpdates(file, {
+      fillMissingOnly,
+      owedAt,
+    });
 
     if (updates === null) {
       return { status: 'ignored', reason: 'invalid-file-times' };
@@ -1512,6 +1898,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     // inside the callback, which control-flow narrowing cannot see.
     let wroteAny = false as boolean;
     let inversionApplied = false as boolean;
+    let updatedWritten = false as boolean;
     const skipped = [...updates.skipped];
 
     try {
@@ -1519,10 +1906,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
         file,
         (frontmatter: Record<string, unknown>) => {
           // A download can overtake a pass already waiting on the adapter.
-          // Its own modify event has scheduled a fresh read of that revision.
-          if (origin === 'auto' && this.incomingSyncHashes.has(file)) {
-            throw new SupersededBySync();
-          }
+          if (overtaken() || queued()) throw new SupersededBySync();
           this.log('current metadata: ', frontmatter);
           this.log('current stat: ', file.stat);
 
@@ -1563,7 +1947,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
           }
 
           if (createdValue !== undefined) write(paths.created, createdValue);
-          const updatedWritten =
+          updatedWritten =
             updatedValue !== undefined && write(paths.updated, updatedValue);
           // The edit-activity counter rides ONLY the `updated` write of a Counted
           // edit - never a created-only fill or the inversion-fix service write,
@@ -1602,6 +1986,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       if (inversionApplied) {
         this.showInversionNoticeOnce();
       }
+      if (updatedWritten) delete this.hashCache[file.path]?.owed;
       // Re-read after processFrontMatter modified the file
       await this.populateCacheForFile(file);
 
@@ -1624,7 +2009,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       }
     } catch (e: unknown) {
       if (e instanceof SupersededBySync) {
-        return { status: 'ok', wrote: false };
+        return this.overtakenResult(file, origin);
       }
       if (e instanceof NothingWritten) {
         // The live frontmatter refused every value: the file is untouched, so
@@ -1659,6 +2044,27 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       wrote: true,
       skipped,
     });
+  }
+
+  // A pass whose note changed under it writes nothing and records nothing. It is
+  // scheduled again here rather than left to the event that overtook it: during
+  // a bulk run that event schedules nothing. A manual request is not carried
+  // over to a revision the user had not seen; it ends with the reason instead.
+  private overtakenResult(file: TFile, origin: WorkOrigin): FileChangeResult {
+    if (origin === 'manual' && this.incoming.has(file)) {
+      return this.refuseJustArrived();
+    }
+    this.scheduleRetry(file, MODIFY_DEBOUNCE_MS, origin);
+    return { status: 'ok', wrote: false, deferred: true };
+  }
+
+  // The manual command does not write into a note that has just arrived. The
+  // reason is shown here, not by the command: the pass may be a deferred one,
+  // whose command has long returned with "will update shortly".
+  private refuseJustArrived(): FileChangeResult {
+    const reason = 'just-arrived';
+    this._noticeFactory(ignoreReasonToNotice(reason));
+    return { status: 'ignored', reason };
   }
 
   // Finish an ok result that may carry skipped properties: drop an empty list
@@ -1729,6 +2135,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on('file-open', (file: TFile | null) => {
         if (!file) return;
+        this.hintStaleDateOnce(file);
         if (!(this.settings.enableLastViewed ?? false)) return;
         if (!this.automaticDatesAllowed()) return;
         if (this.bulkRunning) return;
@@ -1741,6 +2148,11 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     const viewed = this.propertyPaths().viewed;
     const viewedPath = viewed.path;
     if (!viewedPath) return;
+
+    // Somebody may be typing in this note on another device: the stamp would
+    // travel back over that text. Dropped for this open, like the one that meets
+    // a write block below.
+    if (this.isArriving(file)) return;
 
     // Single source of truth for ignore checks (extension, Canvas.md,
     // Excalidraw, filter rules, empty files) - never re-implement a subset here,
@@ -1794,6 +2206,9 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     // Share processingFiles lock - skip if file is mid-write
     if (this.processingFiles.has(file.path)) return;
 
+    // This write makes the plugin forget a revision it has not compared yet.
+    await this.compareIncoming(file);
+
     // The live frontmatter can disagree with the cache read above. Widened on
     // purpose: assigned inside the callback, which narrowing cannot see.
     let liveSkip = null as PropertySkip | null;
@@ -1821,6 +2236,8 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       await this.app.fileManager.processFrontMatter(
         file,
         (frontmatter: Record<string, unknown>) => {
+          // A revision can come while this write waits for the adapter.
+          if (this.isArriving(file)) throw new NothingWritten();
           const outcome = writeTarget(frontmatter, viewed, formattedNow);
           liveSkip = outcome.skip;
           // A refusal must not let Obsidian re-serialize the block (see
@@ -2233,7 +2650,9 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     // initial file state, producing a false "content changed" detection.
     this.registerEvent(
       this.app.vault.on('create', (file) => {
-        if (isTFile(file) && this.settings.delayForNewFiles > 0) {
+        if (!isTFile(file)) return;
+        this.trackIncomingRevision(file, true);
+        if (this.settings.delayForNewFiles > 0) {
           this.armNewFileWindow(file, this.settings.delayForNewFiles);
         }
       }),
@@ -2319,10 +2738,9 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
 
     this.registerEvent(
       this.app.vault.on('modify', (file) => {
-        if (!this.automaticDatesAllowed()) return;
         if (!isTFile(file)) return;
-        const hash = this.incomingSyncHash(file.path);
-        if (hash) this.incomingSyncHashes.set(file, hash);
+        this.trackIncomingRevision(file);
+        if (!this.automaticDatesAllowed()) return;
         if (this.recentlyCreated.has(file.path)) {
           // Within the new-file delay window. Remember that the file changed
           // so its settled state is processed when the window expires, instead
@@ -2420,6 +2838,11 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     this.manualPending.clear();
     this.processingFiles.clear();
     this.lastPluginWriteMtime.clear();
+    this.unloaded = true;
+    if (this._staleDateHintTimer !== null) {
+      window.clearTimeout(this._staleDateHintTimer);
+      this._staleDateHintTimer = null;
+    }
     this.cancelRenameSuppression();
     if (this._pauseResumeTimer) {
       window.clearTimeout(this._pauseResumeTimer);
@@ -2505,7 +2928,9 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
           typeof (entry as Record<string, unknown>).hash === 'string' &&
           typeof (entry as Record<string, unknown>).lastAccessed === 'number'
         ) {
-          validated[key] = entry as HashCacheEntry;
+          const valid = entry as HashCacheEntry;
+          if (!isOwedDate(valid.owed)) delete valid.owed;
+          validated[key] = valid;
         }
       }
       // Invalid/old-format entries are pruned above; dirty flag ensures

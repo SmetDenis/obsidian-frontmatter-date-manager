@@ -76,6 +76,12 @@ export const STRINGS_FR: Strings = {
       'Les dates automatiques sont désactivées, il n’y a donc rien à suspendre.',
     automaticDatesOffSkipped:
       'Les dates automatiques sont désactivées, cette note n’a donc pas été mise à jour.',
+    ignoredJustArrived:
+      'Cette note vient d’arriver d’un autre appareil. Écrire une date maintenant pourrait effacer du texte encore en cours de saisie là-bas. Réessayez dans une minute.',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager, {file} : cette note a été modifiée sur un autre appareil, mais la date de cette modification n’y figure pas. Pour l’ajouter, exécutez la commande « {command} ».',
+    syncNotRecognized:
+      'Frontmatter Date Manager ne reconnaît pas les notes qui arrivent par Obsidian Sync dans cette version d’Obsidian. Pour ne pas perdre de texte, désactivez les dates automatiques sur les appareils où vous ne modifiez pas de notes et signalez-le à l’auteur du plugin.',
     malformedFrontmatter:
       'Échec de Frontmatter Date Manager\nPropriétés mal formées dans ce fichier : {filePath}\n\n{message}',
   },
@@ -103,6 +109,8 @@ export const STRINGS_FR: Strings = {
       "Nom de propriété non valide : {names}. Chaque partie autour de '>' doit avoir un nom - corrigez-le dans les paramètres du module.",
     skippedUnsavedChanges:
       'La note contient des modifications non enregistrées dans un éditeur ouvert. Enregistrez-la ou fermez-la, puis lancez un nouvel aperçu.',
+    skippedJustArrived:
+      'Obsidian Sync vient d’apporter cette note d’un autre appareil ou s’apprête à le faire. Écrire maintenant pourrait effacer du texte encore en cours de saisie là-bas. Lancez un nouvel aperçu dans une minute.',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

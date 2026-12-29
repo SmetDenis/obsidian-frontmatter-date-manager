@@ -18,6 +18,7 @@ obsidian-frontmatter-date-manager/
 │   │                                 #   RENAME_SUPPRESSION_MAX_SOURCES).
 │   ├── filterRules.ts                # Gitignore-style filter engine (pure, no Obsidian dep).
 │   ├── inversionDetection.ts         # Pure isInversion() + applyInversionFix() strategies.
+│   ├── obsidianSync.ts               # Reads the built-in Sync's queue of incoming revisions (#34)
 │   ├── renamePrediction.ts           # Pure wikilink-rewrite prediction for the experimental
 │   │                                 #   rename-link suppression (no Obsidian dep).
 │   ├── propertyPath.ts               # Pure nested property paths (`meta > updated`): parse,
@@ -52,7 +53,7 @@ obsidian-frontmatter-date-manager/
 │   │   └── obsidian.ts               # Unit-test mock of the obsidian module (DOM no-ops; getLanguage stub).
 │   └── __tests__/                    # 45 vitest spec files + helpers/setup (incl. bulk/).
 │
-├── e2e/                             # WebdriverIO + real Obsidian (1.15.0). Manual, not CI.
+├── e2e/                             # WebdriverIO + real Obsidian (1.16.2). Manual, not CI.
 │   ├── specs/                       #   *.e2e.ts (Group A auto path, Group B bulk modals,
 │   │                                #   marketing-screenshots.e2e.ts).
 │   ├── helpers/                     #   Per-test notes, frontmatter parsing, settings patch,
@@ -89,8 +90,8 @@ obsidian-frontmatter-date-manager/
 | --- | --- | --- |
 | `src/` | All production code | Bundled from `main.ts`; tests/mocks excluded from `tsconfig`. |
 | `src/bulk/` | Shared bulk toolkit | The testable seams: `write`, `scan`, `executePhase`, `pagination`, `export`. `chrome`/`PhaseModal` are DOM and not unit-tested. |
-| `src/__tests__/` | Unit tests | 45 specs (incl. `bulk/` + i18n `format`/`i18n`); mirrors the pure logic and computable seams. |
-| `e2e/` | Real-Obsidian integration | Only seams the mock cannot reach; needs Node <= 22 and a display. |
+| `src/__tests__/` | Unit tests | 47 specs (incl. `bulk/` + i18n `format`/`i18n`); mirrors the pure logic and computable seams. |
+| `e2e/` | Real-Obsidian integration | Only seams the mock cannot reach; needs Node <= 24 and a display. |
 | `screenshots/` | Marketing assets | Regenerated via `make screenshots`; a stale shot is a store regression. |
 
 ## Entry points

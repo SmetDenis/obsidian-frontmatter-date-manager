@@ -31,6 +31,10 @@ export class BulkSkipped extends Error {
  *   unsaved strokes; see getWriteBlock in main.ts). The two cases carry
  *   distinct skip reasons so the modal's skipped table tells the user what to
  *   do (save/close the note vs. save the drawing).
+ * - Refuses likewise while Obsidian Sync is bringing the note from another
+ *   device (see isArriving in main.ts): the write would travel back over text
+ *   still being typed there. Asked again inside the write, which can wait behind
+ *   a download.
  * - Calls processFrontMatter WITHOUT a { ctime, mtime } argument so Obsidian
  *   detects the change and an open editor re-renders.
  * - Records lastPluginWriteMtime so the resulting self-triggered modify event
@@ -55,7 +59,19 @@ export async function applyFrontmatterWrite(
   if (block === 'excalidraw' || block === 'excalidraw-busy') {
     throw new BulkSkipped(strings.bulkChrome.skippedExcalidrawUnsaved);
   }
-  await app.fileManager.processFrontMatter(file, mutator);
+  const refuseIfArriving = () => {
+    if (plugin.isArriving(file)) {
+      throw new BulkSkipped(strings.bulkChrome.skippedJustArrived);
+    }
+  };
+  refuseIfArriving();
+  await app.fileManager.processFrontMatter(
+    file,
+    (frontmatter: Record<string, unknown>) => {
+      refuseIfArriving();
+      mutator(frontmatter);
+    },
+  );
   plugin.lastPluginWriteMtime.set(file.path, file.stat.mtime);
   if (plugin.settings.enableContentHashCheck ?? true) {
     await plugin.populateCacheForFile(file);

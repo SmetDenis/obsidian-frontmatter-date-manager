@@ -449,7 +449,7 @@ R2's three open questions were answered by probing a real Obsidian 1.13.4 rather
 
 - **The pending timer is NOT cleared.** `modifyTimers` is a single map serving four unrelated purposes with no record of which is which, so cancelling one blindly could drop a real pending update. It is unnecessary: refreshing the hash makes the already-scheduled pass find `unchanged` and return before `computeFrontmatterUpdates`, which satisfies the "`updated_count` and the post-update command must not fire" requirement by the same route.
 - **No origin flag for the manual command.** Nothing is ever rejected - the only effect of a match is a hash refresh - so the manual "Update timestamps for current file" command needs no exemption.
-- **Heading renames, property renames and sync-received rewrites remain uncovered,** exactly as R2 predicted.
+- **Heading renames, property renames and sync-received rewrites remain uncovered,** exactly as R2 predicted. **Refined 2026-12-29 (issue #34):** rewrites received through Obsidian Sync are no longer dated on the receiving device, because no downloaded revision is; see `obsidian-sync-incoming-revisions.md`. Other kinds of sync remain uncovered.
 
 **One real bug surfaced only in e2e**, and it is the reason the suite is worth its runtime: an arming batch whose candidates were all skipped stayed armed, so the NEXT rename read it as a folder move and cancelled itself - silently costing every other rename. The disarm now lives in a `finally` and is pinned by a unit test.
 

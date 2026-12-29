@@ -82,6 +82,58 @@ export function parseLinktext(linktext: string): {
   return { path: linktext, subpath: '' };
 }
 
+// The same block Obsidian's own function finds: `---` at offset 0, closed by a
+// line of its own.
+export function getFrontMatterInfo(content: string): {
+  exists: boolean;
+  frontmatter: string;
+  from: number;
+  to: number;
+  contentStart: number;
+} {
+  const open = /^---\r?\n/.exec(content);
+  const close = /\n(---[ \t]*)(\r?\n|$)/.exec(content);
+  if (!open || !close) {
+    return { exists: false, frontmatter: '', from: 0, to: 0, contentStart: 0 };
+  }
+  const from = open[0].length;
+  const to = close.index + 1;
+  return {
+    exists: true,
+    frontmatter: content.slice(from, to),
+    from,
+    to,
+    contentStart: close.index + close[0].length,
+  };
+}
+
+// Just enough YAML for the tests' notes: scalars, and groups by indentation.
+// Anything else throws, like the real parser on a malformed block.
+export function parseYaml(yaml: string): any {
+  const root: Record<string, unknown> = {};
+  const stack = [{ indent: -1, group: root }];
+  for (const line of yaml.split(/\r?\n/)) {
+    if (line.trim() === '') continue;
+    const match = /^( *)([^\s:][^:]*):(?: +(.*))?$/.exec(line);
+    if (!match) throw new Error(`parseYaml mock: ${line}`);
+    const indent = match[1]!.length;
+    while (stack[stack.length - 1]!.indent >= indent) stack.pop();
+    const { group } = stack[stack.length - 1]!;
+    const key = match[2]!.trim();
+    const raw = (match[3] ?? '').trim();
+    if (raw === '') {
+      const child: Record<string, unknown> = {};
+      group[key] = child;
+      stack.push({ indent, group: child });
+    } else {
+      group[key] = /^-?\d+$/.test(raw)
+        ? Number(raw)
+        : raw.replace(/^(["'])(.*)\1$/, '$2');
+    }
+  }
+  return root;
+}
+
 export class Modal {
   app: any;
   contentEl: any = {

@@ -44,3 +44,15 @@ export const RENAME_SUPPRESSION_MAX_SOURCES = 50;
 // file) must not be able to pin tens of megabytes. Counting files alone does
 // not bound this. See armRenameSuppression in main.ts.
 export const RENAME_SUPPRESSION_MAX_BYTES = 4 * 1024 * 1024;
+
+// How long a note brought by Obsidian Sync must stay quiet before the manual
+// command may write into it, in milliseconds. Sync holds back the next upload of
+// a note for 10 s after the previous one (20 s above 10 KB, 30 s above 100 KB;
+// `canSyncLocalFile` in the 1.16.2 bundle), so a device where somebody is still
+// typing delivers a new revision well within a minute.
+export const SYNC_SETTLE_MS = 60_000;
+
+// Smallest lag of `updated`, in seconds and on top of `minSecondsBetweenSaves`,
+// that is worth telling the user about after a sync. A device that dates its own
+// edits is behind by no more than that while its date is still on the way.
+export const STALE_DATE_HINT_SEC = 60;

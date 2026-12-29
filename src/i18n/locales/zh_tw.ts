@@ -70,6 +70,12 @@ export const STRINGS_ZH_TW: Strings = {
     automaticDatesResumed: 'Frontmatter Date Manager：自動日期已恢復。',
     nothingToPause: '自動日期已關閉，沒有可暫停的項目。',
     automaticDatesOffSkipped: '自動日期已關閉，因此未更新此筆記。',
+    ignoredJustArrived:
+      '此筆記剛剛從另一台裝置同步過來。現在寫入日期可能會使那邊仍在輸入的文字遺失。請一分鐘後再試。',
+    syncedNoteKeptDate:
+      'Frontmatter Date Manager，{file}：此筆記在另一台裝置上被編輯過，但尚未寫入那次編輯的日期。若要寫入該日期，請執行命令「{command}」。',
+    syncNotRecognized:
+      'Frontmatter Date Manager 無法在此版本的 Obsidian 中辨識透過 Obsidian Sync 傳來的筆記。為避免遺失文字，請在不編輯筆記的裝置上關閉自動日期，並向外掛作者回報。',
     malformedFrontmatter:
       'Frontmatter Date Manager 失敗\n此檔案的屬性格式不正確：{filePath}\n\n{message}',
   },
@@ -94,6 +100,8 @@ export const STRINGS_ZH_TW: Strings = {
       "無效的屬性名稱：{names}。'>' 兩側的每一部分都需要名稱 - 請在外掛設定中修正。",
     skippedUnsavedChanges:
       '該筆記在開啟的編輯器中有未儲存的變更。請儲存或關閉它，然後執行新的預覽。',
+    skippedJustArrived:
+      'Obsidian Sync 剛剛從另一台裝置傳來此筆記，或即將傳來。現在寫入可能會使那邊仍在輸入的文字遺失。請一分鐘後執行新的預覽。',
     skippedExcalidrawUnsaved:
       'The Excalidraw drawing has unsaved changes or is busy saving. Save or close it, then run a new preview.',
     progressCounter: '{count}/{max}',

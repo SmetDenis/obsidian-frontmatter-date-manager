@@ -41,7 +41,7 @@ Concrete rules enforced throughout the code:
 Persistent state:
 
 - **`data.json`** - settings (via `Plugin.loadData()`/`saveData()`), validated at load by `sanitizeSettings()`.
-- **`hash-cache.json`** - `Record<path, {hash, lastAccessed}>`, written through `vault.adapter` to the plugin dir.
+- **`hash-cache.json`** - `Record<path, {hash, lastAccessed, owed?}>`, written through `vault.adapter` to the plugin dir.
 
 ## 5. The file-modification pipeline (`src/main.ts`)
 
@@ -49,8 +49,11 @@ The heart of the plugin. Flow for an automatic edit:
 
 ```
 vault 'modify' event
-  -> guards (automaticDatesAllowed(): switch on and not paused? is a TFile?)
-  -> snapshot the pending Obsidian Sync hash for this file, if available
+  -> is a TFile?
+  -> trackIncomingRevision(): a revision of this note waiting in Obsidian
+     Sync's queue? hash the file's raw bytes at once; a match adopts the
+     revision (tracked hash + owed date into the cache, no write)
+  -> automaticDatesAllowed(): switch on and not paused?
   -> recentlyCreated? remember it for the new-file window (even mid-bulk)
   -> not bulkRunning?
   -> per-file debounce (MODIFY_DEBOUNCE_MS = 2000ms)   [src/constants.ts]
@@ -59,12 +62,14 @@ vault 'modify' event
        -> origin 'auto' and automaticDatesAllowed() false? drop (re-checked
           again right before the write)
        -> self-trigger check: lastPluginWriteMtime matches file.stat.mtime? skip
+       -> a newer Sync revision of this note still downloading? an automatic
+          pass waits for it (rescheduled before the file is read)
+       -> wait for a comparison with a Sync revision still running; an adopted
+          one ends an automatic pass here (section 5.1b)
        -> shouldFileBeIgnored(): extension, Canvas.md, Excalidraw (only when
           trackExcalidraw is off), filter rules, empty file, then SHA-256 hash
           vs cache - returns a typed { ignored, reason } the manual command
           turns into a per-cause notice (ignoreReasonToNotice)
-       -> automatic pass matches the incoming SHA-256 of the full file?
-          cache the tracked content and stop without stamping the note
        -> getWriteBlock(): 'markdown' (a dirty Markdown leaf of this file) or
           'excalidraw-busy' (a drawing mid-save; short-lived)
           -> defer the whole pass (no write, no hash refresh), reschedule
@@ -80,8 +85,8 @@ vault 'modify' event
        -> processFrontMatter() writes ONLY changed keys (no write options),
           through writePath() on the live frontmatter; a callback that
           writes nothing throws NothingWritten, so the note is not
-          re-serialized. An incoming Sync revision that overtakes a queued
-          automatic write also cancels that stale write
+          re-serialized. A Sync revision that overtakes the pass cancels it
+          the same way, and the pass is scheduled again
        -> store lastPluginWriteMtime, re-hash file, mark cache dirty
        -> debounced flush to hash-cache.json
 ```
@@ -95,6 +100,10 @@ After every automated write the code stores `file.stat.mtime` in `lastPluginWrit
 Obsidian's `TextFileView` 3-way-merges any vault write of its own file into the live buffer - fuzzy diff-match-patch, per-hunk failure flags discarded - and shows "modified externally, merging changes automatically", **iff the view's private `dirty` flag is set** when the `modify` arrives. mtime is never consulted there. So `hasUnsavedEditorChanges(file)` - the Markdown half of the `getWriteBlock(file)` gate every write path consults - works like this: it checks **every** Markdown leaf showing the file (one can be clean while another is dirty), reads `dirty` through an `unknown` cast, and **fails closed** - a non-boolean `dirty` falls back to `getViewData() !== cachedRead()`, and an unreadable buffer counts as dirty. The other half, `excalidrawWriteBlock(file)`, does the same for open Excalidraw drawing views, identity first: leaves that cannot be tied to a file (a deferred background tab, a ghost pane, a FileView before `loadFile`) are skipped, and it is not consulted at all for a file the metadataCache knows is not a drawing (issue #22). For a view proven to show the file, idle and mounted must be PROVEN (both semaphores exactly `false`, `excalidrawAPI` an object, `isDirty()` returning exactly `false`), all read through `unknown` casts and failing closed - a dirty drawing reloads from disk on an external write and would lose the user's unsaved strokes.
 
 Per path: `handleFileChange` defers the whole pass (no write, no hash refresh, one coalesced timer, no cap - Obsidian's 2 s autosave clears `dirty` shortly after typing stops); `handleFileOpen` **drops** the `viewed` stamp (it means "at open", so a later write would record a false time); bulk throws `BulkSkipped` and the modal reports the file as skipped. The manual command routes through `processFileWithLock` (which returns the result) so it cannot race the automatic path.
+
+### 5.1b Revisions brought by Obsidian Sync (issue #34)
+
+A note downloaded by Obsidian Sync is adopted as it is, because a date written into it goes back over text still being typed on the other device. It is recognized by content only: the SHA-256 of its raw bytes equals an entry of Sync's internal queue (`src/obsidianSync.ts`). When the text changed and `updated` did not follow, the cache entry keeps an *owed date* - the time of the edit on the other device - which the manual command writes, after refusing for the first minute. Bulk writes skip the note for that minute, the last-opened date is not written, and nothing writes into the note while a newer revision is downloading. A note that is new on this device is not read at the event; its revision is remembered and compared by the first pass that reaches it. A hint and, should the internals move, a warning appear once per session. Merges and every other kind of sync go through the usual change detection. Decisions and rejected alternatives: [`decisions/obsidian-sync-incoming-revisions.md`](decisions/obsidian-sync-incoming-revisions.md).
 
 **No write path passes `{ ctime, mtime }`.** An earlier version pinned them for a note open in an editor, on the theory that this prevented the reload - it did not (the merge is gated on `dirty`), and it caused a real defect: a size-neutral re-stamp changed neither mtime nor size, Obsidian emitted no event, the open editor never learned about the write, and its next save reverted the stamp. Consequence accepted with the removal: with last-viewed enabled, opening a note now moves its `mtime`.
 
@@ -151,7 +160,7 @@ Shared building blocks (no `BaseBulkModal`; composition over inheritance):
 | Module | Responsibility |
 | --- | --- |
 | `bulk/PhaseModal.ts` | Thin `Modal` host: phase navigation (`goTo`/`back`) + open-state lifecycle only. No operation logic. |
-| `bulk/write.ts` | `applyFrontmatterWrite` - the single canonical safe bulk write (no `{ctime,mtime}`, set `lastPluginWriteMtime`, refresh hash). |
+| `bulk/write.ts` | `applyFrontmatterWrite` - the single canonical safe bulk write (skips a note with unsaved changes or one Obsidian Sync is bringing, no `{ctime,mtime}`, set `lastPluginWriteMtime`, refresh hash). |
 | `bulk/scan.ts` | `runBatchedScan` - batched per-file compute (yields every 50 files) with progress + abort. |
 | `bulk/executePhase.ts` | `runExecutePhase` - execute loop owning `bulkRunning`, per-file error capture into `result.failures` (label + message), abort + `onComplete`. |
 | `bulk/chrome.ts` | Shared render helpers (header, button bar, warning, summary, paginated diff table, download button, failure table, progress). `PREVIEW_MAX_ROWS = 100`. |
@@ -203,8 +212,8 @@ getLanguage()  [obsidian]
 
 ## 10. Testing strategy
 
-- **Unit (vitest, 45 spec files in `src/__tests__/`, incl. `bulk/`):** all pure logic and testable seams - date parse/format, filter rules, nested property paths (incl. a golden test pinning the flat-name hash filter byte for byte), inversion detect/prevent, sanitizeSettings, hash cache, debounce, `handleFileChange` entry point, each modal's `compute*`/`rebuildAll`, the bulk blocks (`write`, `scan`, `executePhase`, `pagination`, `export`), and the i18n layer (`format.test.ts`; `i18n.test.ts` adds locale key-coverage plus value-integrity guards - no empty-string overrides, every translated value keeps English's exact `{token}` set). The `obsidian` module is mocked (`src/__mocks__/obsidian.ts`, now including a `getLanguage()` stub); DOM rendering is not unit-tested (the mock no-ops DOM).
-- **E2E (WebdriverIO + real Obsidian, pinned 1.15.0, in `e2e/`):** only the seams the unit mock cannot reach - real `processFrontMatter` serialization (body/key-order/comments survive; nested groups created and appended to, a parent that is not a group and a group shared through a YAML reference left untouched), number-vs-string on disk, self-trigger suppression on real `mtime`, the five bulk modals via real DOM clicks, the native settings exclude-list UI, and the experimental rename-link suppression (11 scenarios - its gates are Obsidian internals plus the blocking "Update links" prompt, none of which the mock can reproduce). Manual/pre-release, not in CI. Requires Node <= 22.
+- **Unit (vitest, 47 spec files in `src/__tests__/`, incl. `bulk/`):** all pure logic and testable seams - date parse/format, filter rules, nested property paths (incl. a golden test pinning the flat-name hash filter byte for byte), inversion detect/prevent, sanitizeSettings, hash cache, debounce, `handleFileChange` entry point, each modal's `compute*`/`rebuildAll`, the bulk blocks (`write`, `scan`, `executePhase`, `pagination`, `export`), and the i18n layer (`format.test.ts`; `i18n.test.ts` adds locale key-coverage plus value-integrity guards - no empty-string overrides, every translated value keeps English's exact `{token}` set). The `obsidian` module is mocked (`src/__mocks__/obsidian.ts`, now including a `getLanguage()` stub); DOM rendering is not unit-tested (the mock no-ops DOM).
+- **E2E (WebdriverIO + real Obsidian, pinned 1.16.2, in `e2e/`):** only the seams the unit mock cannot reach - real `processFrontMatter` serialization (body/key-order/comments survive; nested groups created and appended to, a parent that is not a group and a group shared through a YAML reference left untouched), number-vs-string on disk, self-trigger suppression on real `mtime`, the five bulk modals via real DOM clicks, the native settings exclude-list UI, and the experimental rename-link suppression (11 scenarios - its gates are Obsidian internals plus the blocking "Update links" prompt, none of which the mock can reproduce). Manual/pre-release, not in CI. Requires Node <= 24.
 
 See [Development Guide](./development-guide.md) for commands.
 
