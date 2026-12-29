@@ -1,6 +1,6 @@
 # Decision record: stamp `updated` when a note is renamed (issue #26)
 
-- **Status:** DESIGN AGREED (2026-10-28) - the requester answered every question (section 6, 2026-10-04); the maintainer closed the product forks and approved the implementation plan after a second research round (section 8). Nothing built yet; building waits until the two known-red e2e scenarios (X12, D10) are fixed, so the "existing e2e pass unchanged" criterion can be met literally.
+- **Status:** BUILT (2026-12-30), opt-in, default off. Section 9 says what differs from the plan in section 8; where they disagree, section 9 holds.
 - **Driver:** [issue #26](https://github.com/SmetDenis/obsidian-frontmatter-date-manager/issues/26) - "Option to update the modified date when a note is renamed" (reporter `anstapabol`, label `enhancement`). The reporter runs a local patch on 1.6.0.
 - **Plugin version at time of analysis:** 1.6.0.
 - **Reviewed by:** an independent Codex (gpt-6-astra, high) pass and an independent Fable pass, both blind to authorship; the Obsidian internals below were read from the shipped `obsidian-1.13.4.asar` and the key claims re-checked by hand.
@@ -100,7 +100,7 @@ Inputs: the 1.12.7 and 1.13.4 bundles (rename machinery identical once minified 
 ### New facts (verified in the bundles unless marked)
 
 - **R-9 Obsidian's link rewrite splices at stale offsets - a data-loss mechanism.** `runAsyncLinkUpdate` snapshots every reference (`iterateAllRefs`, after `onCleanCache`) before `op()`; `updateAllLinks` computes all changes, then (with "Automatically update internal links" OFF, the default) awaits the "Update links" modal; `updateInternalLinks` writes each file with `vault.process(f, e => apply(e, changes))`, and the apply helper sorts by start and splices `substring(0,start) + text + substring(end)` at the SNAPSHOT offsets into the CURRENT text. Nothing compares the span with the original link (no hash, mtime, re-parse). Frontmatter links are applied by key after re-parsing the block (offset-safe, but the value under the key is not checked either). Consequence: any write that shifts text before a link - a `created` fill, a first `updated`, a value of another width, a counter going 9 -> 10 - landing between the rename and the end of that job corrupts the note. The corruption itself is inferred from the code; an e2e probe is step 1 of the plan. The same window exists today for the plugin's other timer-driven writes (a debounce moved by `migratePendingWork`, a rate-limit or dirty-buffer retry, a new-file window expiry); that pre-existing hazard is tracked as separate work.
-- **R-10 Event order.** The vault `rename` event fires synchronously inside `vault.rename`, while `inProgressUpdates` is `[]`; `metadataCache.onRename` runs first. The rename itself never emits `modify`, but three `modify` sources can land around it in either order: Obsidian's own self-link rewrite (after the modal), a pending `TextFileView` autosave (the inline-title / tab-title rename does NOT save the buffer; the pending save later writes to the same `TFile` at its new path), and the watcher if the OS changed mtime.
+- **R-10 Event order.** The vault `rename` event fires synchronously inside `vault.rename`, while `inProgressUpdates` is `[]`; `metadataCache.onRename` runs first only for a plugin enabled later; at startup plugins register before the metadata cache does, so their listener runs before it and finds nothing under the new path (corrected 2026-12-30). The rename itself never emits `modify`, but three `modify` sources can land around it in either order: Obsidian's own self-link rewrite (after the modal), a pending `TextFileView` autosave (the inline-title / tab-title rename does NOT save the buffer; the pending save later writes to the same `TFile` at its new path), and the watcher if the OS changed mtime.
 - **R-11 `TFile.stat` is re-keyed, never re-read**, on desktop AND mobile adapters, so `stat.mtime` right after the event is the pre-rename value on both platforms. The mobile native "Filesystem" plugin is Obsidian's own build under the `@capacitor/filesystem` name (it has methods the official plugin lacks); its rename code is not in the bundle, so mobile mtime behaviour stays unverified. A case-only rename on mobile likely throws "Destination file already exists!" in Obsidian itself (inferred).
 - **R-12 Sync's only Markdown rename** is `vault.rename(file, "<name> (Conflicted copy)")` when the server holds a FOLDER where the local side has a modified FILE; the "create conflict file" mode creates a new "(Conflicted copy <device> <date>)" file instead (a `create`, no rename). Both suffixes are hard-coded English.
 - **R-13 Provenance.** `adapter.rename` called directly also emits a vault `rename`; so do bare `vault.rename` and Sync's conflict rename. The event alone cannot tell sources apart. In the community plugins read, notes are renamed through `fileManager.renameFile` (Templater, QuickAdd, Filename Heading Sync, Auto Note Mover, Notebook Navigator); bare `vault.rename` for notes only in Smart Rename and one TaskNotes menu path - both user actions. One precedent stamps `updated` on every rename unconditionally (a fork of Update Time); none offers a toggle.
@@ -134,7 +134,31 @@ Inputs: the 1.12.7 and 1.13.4 bundles (rename machinery identical once minified 
 
 Assumed of the future per-note write queue: it keys by the note, not the path; its own-write fingerprint must not swallow a marker pass (a rename leaves the content unchanged); the marker pass's `bulkRunning` check is interim and moves into the queue; the link-update wait stays outside Obsidian's adapter queue (never await it inside `vault.process`).
 
-## 9. Related
+## 9. As built (2026-12-30): the simple version
+
+Checked against Obsidian 1.16.2, the pinned e2e version. Both premises were first shown on the real app: a property written while the "Update links" prompt is open corrupts a note that links to itself, and the plugin wrote dates into a Markdown file outside the vault.
+
+**The design of section 8 was built in full and then dropped by the maintainer as over-engineered.** It made every write into a renamed note wait for the links, kept a date for later when Obsidian Sync had just brought the note, and had two notices of its own. Each review added a guard for a rarer case, and the hole cannot be closed anyway: Obsidian offers no way to write safely while it updates links. The same hazard exists for ordinary edits without this feature, so the feature only has to add none of its own.
+
+What it does:
+
+1. The `rename` listener remembers the moment and waits once for `updateQueue.promise`.
+2. An ordinary pass then writes that date, or the file's mtime if that is later. A note that links to itself therefore gets the moment of the answer. If another link update has started meanwhile, it waits for that one.
+3. When something stands in the way, the note goes without the date, silently: no promise to wait for, a drawing, a byte order mark, a note not in the metadata cache yet, a note Obsidian Sync brought less than a minute before the rename or since.
+
+Accepted: such a note gets a date with its next edit, and an edit made right before the rename can still be written while the prompt is open, as before.
+
+- **"Command after update"** runs for a rename only if that note is active. A command gets no file, so it would change whichever note is in front.
+- **The lock** of a running pass moves to the new path in the listener.
+- **Files outside the vault** (Obsidian 1.14+, `file:` paths): no automatic date, whatever this setting says; the command still works. Their absolute paths no longer enter `hash-cache.json`, so a repeated command takes such a file for an edited one.
+
+Two changelog lines are due besides the feature: automatic dates no longer go into files outside the vault, and the lock follows a renamed note. Both hold with the setting off.
+
+Not verified: phones, and the real Sync server. The BRAT pre-release of step 10 was dropped by the maintainer: the requester never answered whether they would test one, and the setting is off by default.
+
+Covered by `renameStamp.test.ts`, `e2e/specs/rename-stamp.e2e.ts`, OS5-OS6 in `obsidian-sync.e2e.ts`, and `make test-e2e-pair`.
+
+## 10. Related
 
 - `docs/decisions/rename-induced-link-updates.md` (issue #18) - the opposite request; its F-A / F-G are re-confirmed by R-1 above.
 - `CLAUDE.md` -> "Experimental rename-link suppression", "Automatic dates master switch", "Dirty-editor-buffer write guard", "Excalidraw drawings".

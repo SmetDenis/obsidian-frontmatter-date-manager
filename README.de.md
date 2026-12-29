@@ -105,6 +105,7 @@ Jede Option lässt sich über die Einstellungssuche von Obsidian finden. Die Üb
 | Eigenschaft für Aktualisierung     | `updated`               | Eigenschaftsname, unter dem das Datum der letzten Bearbeitung gespeichert wird; `>` legt sie in eine Gruppe |
 | Bearbeitungen zählen               | `false`                 | Fügt eine Zahleneigenschaft hinzu, die bei jeder Bearbeitung um eins steigt (ein ungefährer Aktivitätszähler, keine exakte Historie) |
 | Eigenschaft für Bearbeitungszähler | `updated_count`         | Eigenschaftsname, unter dem der Bearbeitungszähler gespeichert wird; `>` legt sie in eine Gruppe |
+| Umbenennen als Bearbeitung zählen | `false` | Das Umbenennen einer Notiz in Obsidian aktualisiert ihr Bearbeitungsdatum wie eine Textänderung; siehe FAQ |
 | Datum „zuletzt geöffnet" erfassen  | `false`                 | Speichert das Datum bei jedem Öffnen der Notiz                                   |
 | Eigenschaft für „angesehen"        | `viewed`                | Eigenschaftsname, unter dem das Datum „zuletzt geöffnet" gespeichert wird; `>` legt sie in eine Gruppe |
 | Datumsformat                       | `yyyy-MM-dd'T'HH:mm:ss` | Datums- und Zeitformat ([date-fns-Syntax](https://date-fns.org/v4.1.0/docs/format)) |
@@ -252,7 +253,24 @@ Gut zu wissen:
 
 > Ich habe eine Notiz umbenannt oder verschoben. Verliert das Plugin sie aus den Augen?
 
-Nein. Der Hash-Cache-Eintrag wird automatisch auf den neuen Pfad migriert. Bestehende Zeitstempel bleiben erhalten.
+Nein. Der Hash-Cache-Eintrag wird automatisch auf den neuen Pfad migriert, und die Datumsangaben bleiben, wie sie sind.
+
+> Kann das Umbenennen einer Notiz als Bearbeitung zählen?
+
+Ja: Schalte **Umbenennen als Bearbeitung zählen** unter der Einstellung für das Bearbeitungsdatum ein. Ein neuer Name aktualisiert das Datum dann nach denselben Regeln wie eine Textänderung: Filterregeln, Mindestabstand und, falls eingeschaltet, der Bearbeitungszähler.
+
+- Nur ein neuer Name zählt, nicht das Verschieben in einen anderen Ordner. Ein Umbenennen auf einem anderen Gerät oder im Dateimanager des Systems zählt nicht: Obsidian sieht darin eine gelöschte und eine neue Notiz.
+- Fragt Obsidian, ob Links aktualisiert werden sollen, erscheint das Datum nach deiner Antwort. Früheres Schreiben könnte den Text beschädigen. Eingetragen wird der Moment des Umbenennens; nur eine Notiz, die auf sich selbst verlinkt, bekommt den Moment deiner Antwort.
+- Eine neue Notiz, die innerhalb der Verzögerung für neue Dateien umbenannt wird, entsteht noch, daher zählt das nicht. Bei einer Verzögerung von 0 zählt es.
+- Excalidraw-Zeichnungen und Notizen, die mit einer Byte-Reihenfolge-Markierung (BOM) beginnen, bekommen für ein Umbenennen kein Datum.
+- Eine Notiz, die **Obsidian Sync** weniger als eine Minute vor dem Umbenennen gebracht hat, behält ihr bisheriges Datum.
+- Der Befehl nach der Aktualisierung läuft nur, wenn die umbenannte Notiz im Vordergrund ist.
+- Aktualisiere das Plugin auf allen Geräten. Eine ältere Version auf einem anderen Gerät kann das Datum ersetzen und eine Bearbeitung zu viel zählen. Bei anderen Sync-Tools als Obsidian Sync kann das einmal auch mit der aktuellen Version passieren, wenn das Datum lange warten musste.
+- Am Computer geprüft, auf Smartphones noch nicht.
+
+> Ändert das Plugin Dateien außerhalb meines Vaults?
+
+Nur auf deinen Wunsch. Obsidian ab Version 1.14 kann am Computer eine Markdown-Datei außerhalb des Vaults öffnen. Beim Bearbeiten oder Öffnen fügt das Plugin dort von sich aus keine Datumsangaben ein. Der Befehl **Zeitstempel für aktuelle Datei aktualisieren** tut es.
 
 > Ich habe das Datumsformat geändert. Werden alte Zeitstempel umgewandelt?
 

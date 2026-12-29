@@ -89,6 +89,15 @@ export interface OwedDate {
   seen: string | null;
 }
 
+// A rename that counts as an edit (issue #26), waiting for its date.
+interface RenameStamp {
+  at: number;
+  /** Obsidian's link updates, as this rename last saw them (linkUpdateQueue). */
+  queue: Promise<unknown> | null;
+  /** They are over: writing no longer damages the text. */
+  ready: boolean;
+}
+
 // A revision Obsidian Sync was applying when `modify` fired, and what the
 // comparison of the file with it has shown.
 // - 'adopted': the file is that revision, byte for byte.
@@ -258,6 +267,15 @@ function hasByteOrderMark(bytes: ArrayBuffer): boolean {
   return a === 0xef && b === 0xbb && c === 0xbf;
 }
 
+// Obsidian 1.14+ can open a Markdown file from outside the vault, as a TFile
+// whose path starts with `file:` (its own test; a vault path cannot hold a
+// colon). It is somebody else's document: only the user's command writes into
+// it, and its absolute path is not cached - the cache can travel to other
+// devices.
+function isOutsideVault(path: string): boolean {
+  return path.startsWith('file:');
+}
+
 const HASH_CACHE_FILE = 'hash-cache.json';
 const HASH_CACHE_DEFAULT_MAX_SIZE = 10_000;
 // Capped debounce pair: DEBOUNCE resets on each dirty event,
@@ -312,6 +330,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
   // event per moved child) cancels instead of queueing.
   private renameSuppression: ArmedRename | null = null;
   private renameGeneration = 0;
+  private renames = new Map<TAbstractFile, RenameStamp>();
   private _hashCacheDirty = false;
   private _hashCacheSaveTimer: number | null = null;
   private _hashCacheFirstDirtyAt: number | null = null;
@@ -1250,6 +1269,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     file: TFile,
     content?: string,
   ): Promise<void> {
+    if (isOutsideVault(file.path)) return;
     // Let a revision being verified record itself first, or its text would be
     // mistaken for one the plugin already knows.
     await this.compareIncoming(file);
@@ -1486,9 +1506,16 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
   //
   // `owedAt` (with fillMissingOnly): the edit was made on another device at that
   // moment, so `updated` is set to it - and still nothing else is touched.
+  //
+  // `renamedAt`: the note was renamed at that moment, which leaves its mtime
+  // alone. A later edit of the text wins.
   private computeFrontmatterUpdates(
     file: TFile,
-    options?: { fillMissingOnly?: boolean; owedAt?: number },
+    options?: {
+      fillMissingOnly?: boolean;
+      owedAt?: number;
+      renamedAt?: number;
+    },
   ): {
     createdValue?: string | number;
     updatedValue?: string | number;
@@ -1520,7 +1547,9 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
 
     // Blank keys are pre-checked in handleFileChange (-> 'no-date-keys'), so a
     // null return here means exactly one thing: unparseable file timestamps.
-    const mTime = this.parseDate(file.stat.mtime);
+    const mTime = this.parseDate(
+      Math.max(file.stat.mtime, options?.renamedAt ?? 0),
+    );
     const cTime = this.parseDate(file.stat.ctime);
 
     if (!mTime || !cTime) {
@@ -1692,21 +1721,50 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       return { status: 'ignored', reason: 'not-a-file' };
     }
 
+    const stamp = this.renames.get(file);
+    if (!stamp?.ready) return this.runPass(file, origin);
+    const result = await this.runPass(
+      file,
+      origin,
+      this.countsRenames() ? stamp : undefined,
+    );
+    const putOff = result.status === 'ok' && result.deferred === true;
+    if (!putOff && this.renames.get(file) === stamp) this.renames.delete(file);
+    return result;
+  }
+
+  // `rename`: the pass dates it, unless something stands in the way - then the
+  // note goes without that date.
+  private async runPass(
+    file: TFile,
+    origin: WorkOrigin,
+    rename?: RenameStamp,
+  ): Promise<FileChangeResult> {
     // Execution-time gate (see automaticDatesAllowed): automatic work queued
     // before the switch went off or the pause started must not write now.
-    if (origin === 'auto' && !this.automaticDatesAllowed()) {
+    if (
+      origin === 'auto' &&
+      (!this.automaticDatesAllowed() || isOutsideVault(file.path))
+    ) {
       return { status: 'ignored', reason: 'automatic-dates-off' };
+    }
+
+    // Another rename has started a link update since. This note may link to it.
+    if (rename && rename.queue !== this.linkUpdateQueue()) {
+      this.waitForLinks(file, rename);
+      return { status: 'ok', wrote: false, deferred: true };
     }
 
     // Detect self-triggered modify events: after processFrontMatter writes,
     // the file's mtime is updated. We stored that mtime right after the write
     // and compare here. Skip early to avoid unnecessary file reads and loops.
     // Not for the command on a note that is owed a date: the token says nothing
-    // about that date, and the automatic pass still needs it.
+    // about that date, and the automatic pass still needs it. Nor for a rename,
+    // which does not change the mtime.
     const lastMtime = this.lastPluginWriteMtime.get(file.path);
     const owes =
       origin === 'manual' && this.hashCache[file.path]?.owed !== undefined;
-    if (!owes && lastMtime !== undefined) {
+    if (!owes && !rename && lastMtime !== undefined) {
       this.lastPluginWriteMtime.delete(file.path);
       if (lastMtime === file.stat.mtime) {
         return { status: 'ok', wrote: false };
@@ -1731,6 +1789,11 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     // verified as well - without refreshing the hash, so the note's next edit is
     // still detected.
     const revision = await this.compareIncoming(file);
+    // Brought by Sync less than a minute before the rename, or since: no date.
+    const arrival = this.arrivals.get(file);
+    if (rename && arrival && arrival.at > rename.at - SYNC_SETTLE_MS) {
+      rename = undefined;
+    }
     if (revision) {
       if (this.incoming.get(file) !== revision) {
         return this.overtakenResult(file, origin);
@@ -1740,12 +1803,15 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
           ? this.refuseJustArrived()
           : { status: 'ok', wrote: false };
       }
-      if (origin === 'auto' && revision.state === 'adopted') {
+      if (origin === 'auto' && revision.state === 'adopted' && !rename) {
         return { status: 'ignored', reason: 'unchanged' };
       }
     }
     // Any later event replaces or removes the revision this pass started with.
-    const overtaken = () => this.incoming.get(file) !== revision;
+    // So does a link update started before a rename is dated.
+    const overtaken = () =>
+      this.incoming.get(file) !== revision ||
+      (rename !== undefined && rename.queue !== this.linkUpdateQueue());
 
     // The manual command must be able to add a missing date even when the
     // content has not changed (e.g. `created` deleted by hand, or never added
@@ -1754,11 +1820,34 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     // computes in fill-missing-only mode instead.
     const checkResult = await this.shouldFileBeIgnored(
       file,
-      origin === 'manual' ? { skipHashCheck: true } : undefined,
+      origin === 'manual' || rename ? { skipHashCheck: true } : undefined,
     );
     if (overtaken()) return this.overtakenResult(file, origin);
     if (checkResult.ignored) {
       return { status: 'ignored', reason: checkResult.reason };
+    }
+
+    if (rename) {
+      // Any write gives a note that starts with a byte order mark a second
+      // properties block. Vault.read drops the mark, so look at the bytes.
+      const marked = hasByteOrderMark(await this.app.vault.readBinary(file));
+      if (overtaken()) return this.overtakenResult(file, origin);
+      if (
+        marked ||
+        // Not indexed yet: its dates are unknown, and would be overwritten.
+        !this.app.metadataCache.getFileCache(file) ||
+        // Like `viewed`: Excalidraw answers such a write with a full reload.
+        this.isExcalidrawFile(file, checkResult.fileContent)
+      ) {
+        rename = undefined;
+        // An edit of the text in the same pass is still dated.
+        const edited =
+          this.hashCache[file.path] !== undefined &&
+          !this.matchesCachedHash(file, checkResult.fileContent);
+        if (origin === 'auto' && !edited) {
+          return { status: 'ignored', reason: 'unchanged' };
+        }
+      }
     }
 
     // The command is an explicit request, but a write into a note that has just
@@ -1772,10 +1861,11 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
         if (queued()) this.scheduleRetry(file, MODIFY_DEBOUNCE_MS, 'auto');
         return this.refuseJustArrived();
       }
-      owedAt = this.owedDateFor(file, checkResult.fileContent);
+      if (!rename) owedAt = this.owedDateFor(file, checkResult.fileContent);
     }
     const fillMissingOnly =
       origin === 'manual' &&
+      !rename &&
       (owedAt !== undefined ||
         this.isContentUnchanged(file, checkResult.fileContent));
 
@@ -1839,6 +1929,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     const updates = this.computeFrontmatterUpdates(file, {
       fillMissingOnly,
       owedAt,
+      renamedAt: rename?.at,
     });
 
     if (updates === null) {
@@ -1980,7 +2071,11 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       );
       // After write, Obsidian updates file.stat.mtime. Store it so the
       // self-triggered modify event is detected and skipped.
-      this.lastPluginWriteMtime.set(file.path, file.stat.mtime);
+      // Outside the vault nobody would use the token up, and the next command
+      // would mistake the file for one already dated.
+      if (!isOutsideVault(file.path)) {
+        this.lastPluginWriteMtime.set(file.path, file.stat.mtime);
+      }
       // The write above actually landed - only now may the inversion fix be
       // announced (computeFrontmatterUpdates is pure and never notifies).
       if (inversionApplied) {
@@ -1990,7 +2085,11 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       // Re-read after processFrontMatter modified the file
       await this.populateCacheForFile(file);
 
-      if (this.settings.postUpdateCommand) {
+      // The command gets no file and works on the active note; a renamed one is
+      // often another.
+      const reachesNote =
+        !rename || this.app.workspace.getActiveFile()?.path === file.path;
+      if (this.settings.postUpdateCommand && reachesNote) {
         try {
           // Obsidian internal API - no public typings available
           const internalApp = this.app as unknown as {
@@ -2065,6 +2164,67 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     const reason = 'just-arrived';
     this._noticeFactory(ignoreReasonToNotice(reason));
     return { status: 'ignored', reason };
+  }
+
+  // ---------------------------------------------------------------------------
+  // A rename counted as an edit (opt-in, issue #26)
+  // ---------------------------------------------------------------------------
+
+  private countsRenames(): boolean {
+    return (
+      this.settings.countRenameAsEdit === true &&
+      (this.settings.enableModifiedTime ?? true)
+    );
+  }
+
+  // The promise of the last link update Obsidian has queued. An undocumented
+  // field, reassigned by every update, so it is compared by identity.
+  private linkUpdateQueue(): Promise<unknown> | null {
+    try {
+      const { updateQueue } = this.app.fileManager as unknown as {
+        updateQueue?: { promise?: unknown };
+      };
+      const promise = updateQueue?.promise;
+      return promise instanceof Promise ? promise : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Runs inside the `rename` listener, after the new-file window has moved to
+  // the new path: a note renamed within it is still being created.
+  private noteRename(file: TAbstractFile, oldPath: string): void {
+    if (!isTFile(file) || file.extension !== 'md') return;
+    if (isOutsideVault(file.path) || this.recentlyCreated.has(file.path))
+      return;
+    if (!this.countsRenames() || !this.automaticDatesAllowed()) return;
+    // A move alone is no edit, but one that follows a rename keeps its date.
+    const renamed = oldPath.slice(oldPath.lastIndexOf('/') + 1) !== file.name;
+    const at = renamed ? Date.now() : this.renames.get(file)?.at;
+    if (at === undefined) return;
+    const stamp: RenameStamp = { at, queue: null, ready: false };
+    this.renames.set(file, stamp);
+    this.waitForLinks(file, stamp);
+  }
+
+  // Obsidian puts the updated links at the positions it remembered before the
+  // rename, so a date written earlier damages the text. The promise settles when
+  // that is over, however long the "Update links" prompt stayed open. Without
+  // the promise there is no telling, and the rename gets no date.
+  private waitForLinks(file: TFile, stamp: RenameStamp): void {
+    const queue = this.linkUpdateQueue();
+    if (!queue) {
+      this.renames.delete(file);
+      return;
+    }
+    stamp.queue = queue;
+    stamp.ready = false;
+    const done = () => {
+      if (this.unloaded || this.renames.get(file) !== stamp) return;
+      stamp.ready = true;
+      this.scheduleRetry(file, MODIFY_DEBOUNCE_MS, 'auto');
+    };
+    queue.then(done, done);
   }
 
   // Finish an ok result that may carry skipped properties: drop an empty list
@@ -2145,6 +2305,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
   }
 
   private async handleFileOpen(file: TFile): Promise<void> {
+    if (isOutsideVault(file.path)) return;
     const viewed = this.propertyPaths().viewed;
     const viewedPath = viewed.path;
     if (!viewedPath) return;
@@ -2321,11 +2482,9 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     try {
       const fileManager = this.app.fileManager as unknown as {
         inProgressUpdates?: unknown;
-        updateQueue?: { promise?: unknown };
       };
       if (!Array.isArray(fileManager.inProgressUpdates)) return null;
-      const promise = fileManager.updateQueue?.promise;
-      return promise instanceof Promise ? promise : null;
+      return this.linkUpdateQueue();
     } catch {
       return null;
     }
@@ -2738,7 +2897,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
 
     this.registerEvent(
       this.app.vault.on('modify', (file) => {
-        if (!isTFile(file)) return;
+        if (!isTFile(file) || isOutsideVault(file.path)) return;
         this.trackIncomingRevision(file);
         if (!this.automaticDatesAllowed()) return;
         if (this.recentlyCreated.has(file.path)) {
@@ -2783,6 +2942,12 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
 
         this.migratePendingWork(file, oldPath);
         this.lastPluginWriteMtime.delete(oldPath);
+        // The lock of a running pass follows the note; the pass frees whatever
+        // path the note has by then.
+        if (this.processingFiles.delete(oldPath)) {
+          this.processingFiles.add(file.path);
+        }
+        this.noteRename(file, oldPath);
 
         const entry = this.hashCache[oldPath];
         if (!entry) {
@@ -2813,6 +2978,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
         this.newFileModified.delete(file.path);
         this.manualPending.delete(file.path);
         this.lastPluginWriteMtime.delete(file.path);
+        this.renames.delete(file);
 
         const entry = this.hashCache[file.path];
         if (!entry) {
@@ -2923,6 +3089,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
       for (const key of Object.keys(record)) {
         const entry = record[key];
         if (
+          !isOutsideVault(key) &&
           entry &&
           typeof entry === 'object' &&
           typeof (entry as Record<string, unknown>).hash === 'string' &&

@@ -182,6 +182,11 @@ export const STRINGS_EN = {
         propertyDesc:
           "Property name where the edit count is saved. To put it inside a group, separate the levels with '>', for example meta > edits.",
       },
+      renameAsEdit: {
+        enableName: 'Count a rename as an edit',
+        enableDesc:
+          'Renaming a note in Obsidian on this device updates its last-edited date, just like editing its text. Moving it to another folder without a new name does not. If Obsidian asks whether to update links, the date appears after you answer. When the delay for new files is 0, giving a new note its first name counts too. Checked on desktop, not yet on phones.',
+      },
       viewed: {
         enableName: 'Track last-opened date',
         enableDesc: 'Save the date each time you open the note.',

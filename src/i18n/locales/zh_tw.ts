@@ -156,6 +156,11 @@ export const STRINGS_ZH_TW: Strings = {
         propertyDesc:
           "儲存編輯次數的屬性名稱。若要將它放入群組，請用 '>' 分隔層級，例如 meta > edits。",
       },
+      renameAsEdit: {
+        enableName: '將重新命名視為編輯',
+        enableDesc:
+          '在此裝置的 Obsidian 中重新命名筆記時，會像編輯內文一樣更新最後編輯日期。只移動到其他資料夾而不改名則不算。如果 Obsidian 詢問是否更新連結，日期會在你回答後寫入。當新檔案的延遲為 0 時，新筆記的首次命名也算在內。已在電腦上驗證，尚未在手機上驗證。',
+      },
       viewed: {
         enableName: '追蹤上次開啟日期',
         enableDesc: '每次開啟筆記時儲存日期。',

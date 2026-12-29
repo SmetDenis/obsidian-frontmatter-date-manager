@@ -161,6 +161,11 @@ export const STRINGS_ZH_CN: Strings = {
         propertyDesc:
           "保存编辑次数的属性名。若要将其放入分组，请用 '>' 分隔层级，例如 meta > edits。",
       },
+      renameAsEdit: {
+        enableName: '将重命名视为编辑',
+        enableDesc:
+          '在此设备的 Obsidian 中重命名笔记时，会像编辑正文一样更新最后编辑日期。仅移动到其他文件夹而不改名则不算。如果 Obsidian 询问是否更新链接，日期会在你回答后写入。当新文件延迟为 0 时，新笔记的首次命名也算在内。已在电脑上验证，尚未在手机上验证。',
+      },
       viewed: {
         enableName: '跟踪最后打开日期',
         enableDesc: '每次打开笔记时保存日期。',

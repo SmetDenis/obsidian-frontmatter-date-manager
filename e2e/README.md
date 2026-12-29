@@ -178,6 +178,26 @@ here.
   Note the whole spec needs `enableContentHashCheck` on - suppression acts only
   through the hash cache - so `beforeEach` sets it explicitly.
 
+- `specs/rename-stamp.e2e.ts` - a rename counted as an edit (issue #26), and
+  files outside the vault. `pageobjects/renameUi.ts` types the new name in the
+  file explorer and in the inline title; `helpers/externalFile.ts` makes and opens
+  a file outside the vault.
+  - P1 / P2 - why the plugin waits for Obsidian's link update: a property written
+    into a note that links to itself while the "Update links" prompt is open
+    corrupts its text (P1); without that write the text is intact (P2).
+  - P3 - canary for the internal field the wait rests on: inside the `rename`
+    event `updateQueue.promise` is a promise and the file's time has not moved.
+  - S1 - renamed in the file explorer: that note is dated and counted once, no
+    other one is.
+  - S2 - renamed in the inline title with unsaved text: dated only once saved.
+  - S3 - a move alone is no edit; a bare `Vault.rename` is, links or not.
+  - S4 - a note that links to itself: byte for byte untouched until the prompt is answered, then exactly one date.
+  - S5 - with the setting off nothing is written.
+  - S6 - together with the option of `rename-link-suppression`: the renamed note
+    is dated, the one linking to it keeps its date.
+  - F1 - a file outside the vault gets no date when opened or edited, only from
+    the command.
+
 - `specs/obsidian-sync.e2e.ts` - notes that arrive through Obsidian Sync (issue
   #34). The built-in Sync engine is real; only the server is a stand-in
   (`helpers/syncServer.ts`: a directory of numbered revisions), so no account
@@ -192,11 +212,16 @@ here.
     open note, and the command writes the time of the edit without counting it.
   - OS4 - a note new on this device: opening it writes no last-opened date, the
     command refuses, a bulk run lists it as skipped, nothing is written into it.
+  - OS5 - with renames counted as edits, a note renamed right after it came is not
+    written into.
+  - OS6 - a revision that comes while the "Update links" prompt is open: nothing
+    is written after the answer and nothing is sent back.
 
 **Two Obsidians (`pair/`, `make test-e2e-pair`, ~3 min, not part of
 `make test-e2e`):** two processes share one stand-in server. One types into
 eight notes, steadily and in bursts, half of them dated by its own plugin; the
-other sits idle with automatic dates on. No typed word may be missing on either,
+other sits idle with automatic dates on. One note is renamed in the middle of the
+typing, which counts as an edit there. No typed word may be missing on either,
 and the idle one must send nothing back. The stand-in accepts revisions in the
 order they arrive - an assumption, the real server's behavior is not known. Run
 it after touching anything that writes into a note without the user asking.

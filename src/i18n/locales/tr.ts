@@ -168,6 +168,11 @@ export const STRINGS_TR: Strings = {
         propertyDesc:
           "Düzenleme sayacının kaydedildiği özellik adı. Bir grubun içine koymak için seviyeleri '>' ile ayırın, örneğin meta > edits.",
       },
+      renameAsEdit: {
+        enableName: 'Yeniden adlandırmayı düzenleme say',
+        enableDesc:
+          'Bir notu bu cihazda Obsidian içinde yeniden adlandırmak, metnini düzenlemek gibi son düzenleme tarihini günceller. Adını değiştirmeden başka bir klasöre taşımak sayılmaz. Obsidian bağlantıların güncellenip güncellenmeyeceğini sorarsa tarih, yanıtınızdan sonra yazılır. Yeni dosyalar için gecikme 0 ise yeni bir notun ilk adı da sayılır. Bilgisayarda denendi, telefonlarda henüz denenmedi.',
+      },
       viewed: {
         enableName: 'Son açılma tarihini izle',
         enableDesc: 'Notu her açtığınızda tarihi kaydet.',

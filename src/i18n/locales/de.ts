@@ -171,6 +171,11 @@ export const STRINGS_DE: Strings = {
         propertyDesc:
           "Name der Eigenschaft, in der der Bearbeitungszähler gespeichert wird. Um sie in eine Gruppe zu legen, trennen Sie die Ebenen mit '>', zum Beispiel meta > edits.",
       },
+      renameAsEdit: {
+        enableName: 'Umbenennen als Bearbeitung zählen',
+        enableDesc:
+          'Wenn Sie eine Notiz in Obsidian auf diesem Gerät umbenennen, wird ihr Bearbeitungsdatum aktualisiert, genau wie beim Bearbeiten des Textes. Das Verschieben in einen anderen Ordner ohne neuen Namen zählt nicht. Fragt Obsidian, ob Links aktualisiert werden sollen, erscheint das Datum nach Ihrer Antwort. Bei einer Verzögerung von 0 für neue Dateien zählt auch der erste Name einer neuen Notiz. Am Computer geprüft, auf Smartphones noch nicht.',
+      },
       viewed: {
         enableName: 'Datum des letzten Öffnens verfolgen',
         enableDesc: 'Das Datum bei jedem Öffnen der Notiz speichern.',

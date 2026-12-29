@@ -167,6 +167,11 @@ export const STRINGS_ID: Strings = {
         propertyDesc:
           "Nama properti tempat hitungan suntingan disimpan. Untuk menaruhnya di dalam grup, pisahkan level dengan '>', misalnya meta > edits.",
       },
+      renameAsEdit: {
+        enableName: 'Hitung penggantian nama sebagai suntingan',
+        enableDesc:
+          'Mengganti nama catatan di Obsidian pada perangkat ini memperbarui tanggal terakhir diedit, sama seperti mengedit teksnya. Memindahkannya ke folder lain tanpa nama baru tidak dihitung. Jika Obsidian bertanya apakah tautan perlu diperbarui, tanggal muncul setelah Anda menjawab. Jika jeda untuk berkas baru adalah 0, nama pertama catatan baru juga dihitung. Sudah diperiksa di komputer, belum di ponsel.',
+      },
       viewed: {
         enableName: 'Lacak tanggal terakhir dibuka',
         enableDesc: 'Simpan tanggal setiap kali Anda membuka catatan.',
