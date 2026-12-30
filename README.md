@@ -226,7 +226,7 @@ Keep **Automatic dates** on, keep **Track creation date** on, and turn off **Tra
 
 > I enabled "viewed" timestamps but they don't appear in some notes.
 
-The viewed timestamp is only written when you open a file. Notes you haven't opened since enabling the feature won't have the field yet. The same filter rules and minimum-interval setting apply to viewed writes, and the stamp is skipped for that opening if the note has unsaved changes in another open editor. Note that writing this date does change the file, so with the feature enabled, opening a note updates its modification time on disk.
+The viewed timestamp is only written when you open a file. Notes you haven't opened since enabling the feature won't have the field yet. The same filter rules and minimum-interval setting apply to viewed writes, and the stamp is skipped for that opening if the note has unsaved changes or a focused table in another open editor. Note that writing this date does change the file, so with the feature enabled, opening a note updates its modification time on disk.
 
 > What about Excalidraw drawings?
 
@@ -234,7 +234,7 @@ Excalidraw drawings are ordinary notes with an `excalidraw-plugin` property, so 
 
 > While I type, `updated` doesn't change right away. Why?
 
-The plugin never writes into a note that has unsaved changes in an open editor - Obsidian would merge that write into your live text and show a "modified externally" popup. The date update waits until the note is saved (Obsidian saves on its own a couple of seconds after you stop typing) and then lands by itself. For the same reason, a bulk operation skips notes with unsaved changes and lists them at the end: save or close those notes and run the preview again.
+The plugin never writes into a note that has unsaved changes in an open editor - Obsidian would merge that write into your live text and show a "modified externally" popup. In Live Preview, a table can keep focus after autosave. The plugin waits until you leave the table so the date update won’t close the cell you’re editing. Outside tables, the date update waits until the note is saved (Obsidian saves on its own a couple of seconds after you stop typing) and then lands by itself. For the same reason, a bulk operation skips notes with unsaved changes and lists them at the end: save or close those notes and run the preview again.
 
 > I edited tags or aliases, but `updated` didn't change. Is that a bug?
 
