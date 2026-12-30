@@ -1,10 +1,8 @@
 // Dependency-free assertions for e2e specs.
 //
-// e2e is Node-based test code, but the Obsidian community review linter runs
-// `import/no-nodejs-modules` (meant for the shipped plugin, which must avoid
-// Node builtins for mobile compatibility) across the whole repo. These tiny
-// helpers replace `node:assert/strict` so that rule stays satisfied without a
-// Node builtin import - equality is strict (===), matching `assert/strict`.
+// These tiny helpers replace `node:assert/strict`, so the specs import no Node
+// builtin and pass the community review whether or not its scanner reads e2e/ -
+// equality is strict (===), matching `assert/strict`.
 
 function fail(message: string | undefined, fallback: string): never {
   throw new Error(message ?? fallback);

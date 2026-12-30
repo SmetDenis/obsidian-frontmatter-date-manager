@@ -116,8 +116,7 @@ export async function fdmWriteBlock(path: string): Promise<string | null> {
     const plugin = (
       app as unknown as { plugins: { plugins: Record<string, unknown> } }
     ).plugins.plugins['frontmatter-date-manager'] as
-      | { getWriteBlock(f: unknown): Promise<string | null> }
-      | undefined;
+      { getWriteBlock(f: unknown): Promise<string | null> } | undefined;
     if (!plugin) throw new Error('frontmatter-date-manager is not loaded');
     const file = app.vault.getAbstractFileByPath(p);
     if (!file) throw new Error(`no such file: ${p}`);

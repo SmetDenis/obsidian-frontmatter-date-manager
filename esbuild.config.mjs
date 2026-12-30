@@ -69,7 +69,9 @@ const distDir = fs.path('.', 'dist');
 
 async function watchCopyToVault() {
   if (!process.env.OBSIDIAN_VAULT_TEST) {
-    console.error('No OBSIDIAN_VAULT_TEST env provided, will not sync to vault.');
+    console.error(
+      'No OBSIDIAN_VAULT_TEST env provided, will not sync to vault.',
+    );
     return;
   }
   const pluginDir = fs.path(
@@ -96,7 +98,12 @@ async function watchCopyToVault() {
 }
 
 // Call this once per build.
-let targets = browserslistToTargets(browserslist('>= 0.25%'));
+// iOS 15.6 is the oldest system the Obsidian app installs on. It is named because
+// the usage share moves with every browserslist data update and has already
+// dropped it, while old iPhones cannot read e.g. CSS nesting.
+let targets = browserslistToTargets(
+  browserslist(['>= 0.25%', 'ios_saf >= 15.6']),
+);
 const sourceCssFilePath = fs.path('.', 'styles.css');
 
 async function processCss() {

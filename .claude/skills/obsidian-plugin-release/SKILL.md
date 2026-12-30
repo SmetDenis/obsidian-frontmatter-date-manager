@@ -73,7 +73,7 @@ Show the full `tmp/CHANGELOG-<version>.md` to the user. Apply requested edits an
   - `<version>` is valid semver and greater than `<baseline>`.
   - The future tag will equal `manifest.json` `version` (this is what `release.yml` checks).
 - Run `make pre-commit`. It must pass (format, lint, typecheck-e2e, test, build). Then confirm `node -p "require('./dist/manifest.json').version"` equals `<version>`.
-- Screenshots: if the Phase 2 diff touched a captured surface (the settings tab, a bulk modal, the note/Properties/editor view, or the filter-rules UI), warn the user that the marketing screenshots are stale and offer to regenerate them with `make screenshots` (needs a display and Node <= 22). Use `make screenshots`, NOT the raw `make test-e2e-spec SPEC=marketing-screenshots`: the wrapper runs that spec and THEN downscales every shot to 1200x800, while the raw spec alone leaves oversized 2400x1600 PNGs that violate the store image rules. If no captured surface changed, skip this.
+- Screenshots: if the Phase 2 diff touched a captured surface (the settings tab, a bulk modal, the note/Properties/editor view, or the filter-rules UI), warn the user that the marketing screenshots are stale and offer to regenerate them with `make screenshots` (needs a display and Node 22.23.4+, 24.22.1+ or 26.12.1+). Use `make screenshots`, NOT the raw `make test-e2e-spec SPEC=marketing-screenshots`: the wrapper runs that spec and THEN downscales every shot to 1200x800, while the raw spec alone leaves oversized 2400x1600 PNGs that violate the store image rules. If no captured surface changed, skip this.
 
 ## Phase 7 - Obsidian requirements check (live)
 

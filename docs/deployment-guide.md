@@ -17,7 +17,7 @@ The tag version must equal `manifest.json` -> `version`; the workflow fails fast
 ## Release pipeline (`release.yml`)
 
 1. **Verify tag matches manifest** - aborts if `GITHUB_REF_NAME != manifest.json.version`.
-2. **Setup Node 22**, `make install`.
+2. **Setup Node 24**, `make install`.
 3. **`make pre-commit`** - the full strict gate (format, lint, typecheck-e2e, test, build) runs before publishing, so a lint/format/test failure blocks the release. The final `make build` here produces the exact `dist/` bytes that are attested and uploaded (no rebuild in between).
 4. **Attest build provenance** - `actions/attest-build-provenance` mints a Sigstore OIDC attestation over `dist/main.js`, `dist/manifest.json`, `dist/styles.css`.
 5. **Create GitHub release** - `softprops/action-gh-release` uploads the three assets with generated notes (`fail_on_unmatched_files: true`).
@@ -40,5 +40,5 @@ The repo ships an `obsidian-plugin-release` skill that drives the full gated flo
 ## Manual / local verification before release
 
 - `make build` produces `dist/`; `make local-test` (with `OBSIDIAN_VAULT_TEST`) copies it into a real vault for a final smoke test.
-- Optionally run `make test-e2e` (Node <= 24) for the real-Obsidian seams, and `make test-e2e-pair` when anything that writes into notes has changed.
+- Optionally run `make test-e2e` for the real-Obsidian seams, and `make test-e2e-pair` when anything that writes into notes has changed.
 - Disclosures (capability scorecard) are confirmed via the Developer-Dashboard preview scan on the branch/tag/commit. See `CLAUDE.md` -> Capability disclosures.

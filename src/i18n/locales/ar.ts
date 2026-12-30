@@ -99,8 +99,7 @@ export const STRINGS_AR: Strings = {
     failureColumnError: 'خطأ',
     skippedColumnReason: 'السبب',
     skippedTableIntro: 'تم تخطي {count} ملاحظة/ملاحظات وتُركت دون تغيير:',
-    valuesWillNotBeWrittenIntro:
-      'قيم لن تُكتب: {count}. ستُكتب بقية كل ملاحظة:',
+    valuesWillNotBeWrittenIntro: 'قيم لن تُكتب: {count}. ستُكتب بقية كل ملاحظة:',
     valuesNotWrittenIntro: 'قيم لم تُكتب: {count}. كُتبت بقية كل ملاحظة:',
     invalidPropertyNames:
       "اسم خاصية غير صالح: {names}. يحتاج كل جزء حول '>' إلى اسم - صحّحه في إعدادات الإضافة.",

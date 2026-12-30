@@ -33,7 +33,7 @@ It also ships **five bulk tools** (opened from the settings tab) to retrofit and
 | Persistence | `data.json` (settings) + `hash-cache.json` (content hashes) |
 | Mobile support | Yes (`isDesktopOnly: false`) |
 | Min Obsidian version | 1.13.0 (raised from 1.11.0 for the declarative `getSettingDefinitions()` settings API) |
-| Current version | 1.2.1 |
+| Current version | see `manifest.json` |
 | Distribution | Obsidian community plugin store, via GitHub release assets |
 
 ## Tech stack summary
@@ -44,14 +44,14 @@ It also ships **five bulk tools** (opened from the settings tab) to retrofit and
 | Plugin API | obsidian | ~1.13.1 (pinned, tilde) |
 | Dates | date-fns | 4.4.0 |
 | Timezones | @date-fns/tz | ^1.5.0 |
-| Hashing | js-sha256 | ^0.11.1 |
-| Glob filters | picomatch | ^4.0.4 |
-| Bundler | esbuild | 0.28.1 |
-| CSS | lightningcss | ^1.32.0 |
-| Unit tests | vitest | ^4.1.8 |
-| E2E | WebdriverIO + wdio-obsidian-service | ^9.27.2 / ^3.0.4 |
-| Lint | eslint-plugin-obsidianmd | 0.3.0 |
-| Format | prettier | 3.8.3 |
+| Hashing | js-sha256 | ^1.1.0 |
+| Glob filters | picomatch | ^4.0.7 |
+| Bundler | esbuild | 0.28.2 |
+| CSS | lightningcss | ^1.33.0 |
+| Unit tests | vitest | ^5.1.2 |
+| E2E | WebdriverIO + wdio-obsidian-service | ^10.2.0 / ^3.5.0 |
+| Lint | eslint-plugin-obsidianmd | ^0.6.0 |
+| Format | prettier | 3.10.3 |
 
 ## Architecture type
 
@@ -69,5 +69,4 @@ Event-driven, single-bundle Obsidian plugin. The plugin subscribes to vault even
 ## Existing project memory
 
 - `CLAUDE.md` (repo root) - the authoritative, very detailed engineering memory: safety principles, key patterns, Obsidian review requirements, UI/CSS conventions. This generated documentation summarizes and indexes it; `CLAUDE.md` remains the source of truth for day-to-day implementation rules.
-- `.bmad/project-context.md` - lean LLM-optimized rule digest.
 - `README.md` - user-facing feature documentation and screenshots.

@@ -290,7 +290,7 @@ export function detectSlashOrderFromLocale(
   if (!locale) return undefined;
   let region: string | undefined;
   try {
-    region = new Intl.Locale(locale).region ?? undefined;
+    region = new Intl.Locale(locale).region;
   } catch {
     return undefined;
   }
@@ -338,11 +338,13 @@ export function errorToMessage(e: unknown): string {
 }
 
 export function getMomentFormatHint(formatStr: string): string | undefined {
+  // `(?:^|[^Y])` instead of a lookbehind: iOS before 16.4 cannot parse one, and
+  // a regex literal it cannot parse stops the whole plugin from loading.
   const replacements: [RegExp, string][] = [
     [/YYYY/, 'Use "yyyy" instead of "YYYY" for year'],
-    [/(?<!Y)YY(?!Y)/, 'Use "yy" instead of "YY" for 2-digit year'],
-    [/(?<!D)DD(?!D)/, 'Use "dd" instead of "DD" for day of month'],
-    [/(?<!D)D(?!D)/, 'Use "d" instead of "D" for day of month'],
+    [/(?:^|[^Y])YY(?!Y)/, 'Use "yy" instead of "YY" for 2-digit year'],
+    [/(?:^|[^D])DD(?!D)/, 'Use "dd" instead of "DD" for day of month'],
+    [/(?:^|[^D])D(?!D)/, 'Use "d" instead of "D" for day of month'],
   ];
   const hints = replacements
     .filter(([re]) => re.test(formatStr))

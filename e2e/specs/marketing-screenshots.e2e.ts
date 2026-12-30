@@ -18,7 +18,7 @@ import { bulkModal } from '../pageobjects/bulkModal';
 //
 // Output: screenshots/0N-*.png at the repo root (tracked in git, embedded in
 // README). The dir must already exist - `browser.saveScreenshot` does not create
-// it and e2e specs may not import node builtins (obsidianmd/import/no-nodejs-modules).
+// it, and the specs avoid Node builtins.
 
 const ISO = "yyyy-MM-dd'T'HH:mm:ss";
 const OUT = './screenshots';
@@ -446,7 +446,7 @@ describe('marketing screenshots (manual; staged, not characterization)', functio
     await browser.pause(500);
     // The filter-rules editor lives on its own declarative sub-page now.
     await settingsTab.openSubPage('Files and folders to skip');
-    await $('.frontmatter-date-manager-filter-setting').waitForExist({
+    await $('.frontmatter-date-manager-filter-setting textarea').waitForExist({
       timeout: 5_000,
     });
     await scrollIntoViewInPage('.frontmatter-date-manager-filter-setting');

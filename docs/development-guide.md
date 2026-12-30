@@ -4,9 +4,9 @@
 
 ## Prerequisites
 
-- **Node.js** - default toolchain works on Node 20 and 22 (CI matrix). **E2E requires Node <= 24** (WebdriverIO 9.x cannot open a WebDriver session on Node 26 - undici rejects forbidden headers, [wdio #15265](https://github.com/webdriverio/webdriverio/issues/15265)).
+- **Node.js** - 22 or 24 (CI matrix); 26 works locally. **E2E requires Node 22.23.4+, 24.22.1+ or 26.12.1+ (the WebdriverIO 10 requirement)**.
 - **npm** (project uses `npm ci` against the committed `package-lock.json`).
-- For e2e: a display (use `xvfb-run -a` on headless) and a Node 24 bin dir (`E2E_NODE_DIR`, default Homebrew `node@24`).
+- For e2e: a display (use `xvfb-run -a` on headless).
 - For local manual testing: an Obsidian vault, path in the `OBSIDIAN_VAULT_TEST` env var.
 
 ## Environment variables
@@ -14,7 +14,6 @@
 | Variable | Used by | Purpose |
 | --- | --- | --- |
 | `OBSIDIAN_VAULT_TEST` | `make dev`, `make local-test` | Path to your test vault. Plugin is copied to `<vault>/.obsidian/plugins/frontmatter-date-manager/`. |
-| `E2E_NODE_DIR` | `make test-e2e`, `make test-e2e-spec` | Node <= 24 bin dir, prepended to `PATH` for the e2e run only (default `/opt/homebrew/opt/node@24/bin`). |
 
 ## Common commands (run `make` to list all)
 
@@ -27,7 +26,7 @@
 | `make format` / `make format-check` | Prettier fix / check. |
 | `make test` / `make test-watch` | Vitest unit tests (all / watch). |
 | `make typecheck-e2e` | Type-check e2e specs/PO without launching Obsidian (part of pre-commit). |
-| `make test-e2e` | All e2e specs in real Obsidian (manual, Node <= 24). |
+| `make test-e2e` | All e2e specs in real Obsidian (manual). |
 | `make test-e2e-pair` | Two real Obsidians on one stand-in Sync server, one typing (manual, ~3 min). |
 | `make test-e2e-spec SPEC=<name>` | One e2e spec (e.g. `SPEC=auto-stamp`). |
 | `make screenshots` | Regenerate store/README screenshots at 1200x800 (macOS `sips`). |
@@ -53,12 +52,12 @@ Then enable the plugin in Obsidian (Settings -> Community plugins) and reload.
 
 ## Testing approach
 
-- **Unit (vitest, `src/__tests__/`, 47 specs):** required for any logic change. Targets pure functions and computable seams; the `obsidian` module is mocked (`src/__mocks__/obsidian.ts`, DOM is a no-op). Never weaken the `created`/`updated`/body safety assertions.
+- **Unit (vitest, `src/__tests__/`, 48 specs):** required for any logic change. Targets pure functions and computable seams; the `obsidian` module is mocked (`src/__mocks__/obsidian.ts`, DOM is a no-op). Never weaken the `created`/`updated`/body safety assertions.
 - **E2E (`e2e/`, WebdriverIO + real Obsidian 1.16.2):** only seams the mock cannot reach (real `processFrontMatter` serialization, on-disk number-vs-string, self-trigger suppression on real `mtime`, the five bulk modals via DOM, the native settings exclude-list UI). Characterization style: a fresh spec passes on first run. Manual / pre-release - not in CI. First run downloads Obsidian to `e2e/.obsidian-cache/` (gitignored). Full scenario list: `e2e/README.md`.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on push/PR to `main` across Node **20 and 22**: `make install` -> `format-check` -> `lint` -> `typecheck-e2e` -> `test` -> `build`. (Running the e2e suite is intentionally not in CI - it needs a real Obsidian and a display - but its specs/page objects are type-checked there so they cannot rot between manual runs.)
+`.github/workflows/ci.yml` runs on push/PR to `main` across Node **22 and 24**: `make install` -> `format-check` -> `lint` -> `typecheck-e2e` -> `test` -> `build`. (Running the e2e suite is intentionally not in CI - it needs a real Obsidian and a display - but its specs/page objects are type-checked there so they cannot rot between manual runs.)
 
 ## Pre-completion check - MANDATORY
 
