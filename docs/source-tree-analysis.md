@@ -91,8 +91,8 @@ obsidian-frontmatter-date-manager/
 | --- | --- | --- |
 | `src/` | All production code | Bundled from `main.ts`; tests/mocks excluded from `tsconfig`. |
 | `src/bulk/` | Shared bulk toolkit | The testable seams: `write`, `scan`, `executePhase`, `pagination`, `export`. `chrome`/`PhaseModal` are DOM and not unit-tested. |
-| `src/__tests__/` | Unit tests | 47 specs (incl. `bulk/` + i18n `format`/`i18n`); mirrors the pure logic and computable seams. |
-| `e2e/` | Real-Obsidian integration | Only seams the mock cannot reach; needs Node <= 24 and a display. |
+| `src/__tests__/` | Unit tests | 48 specs (incl. `bulk/` + i18n `format`/`i18n`); mirrors the pure logic and computable seams. |
+| `e2e/` | Real-Obsidian integration | Only seams the mock cannot reach; needs a display. |
 | `screenshots/` | Marketing assets | Regenerated via `make screenshots`; a stale shot is a store regression. |
 
 ## Entry points

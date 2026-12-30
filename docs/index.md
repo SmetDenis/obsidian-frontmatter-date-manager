@@ -7,7 +7,7 @@
 - **Type:** Obsidian plugin (editor extension) - monolith, single part
 - **Primary language:** TypeScript (strict)
 - **Architecture:** event-driven plugin with a hash-gated write pipeline + opt-in dry-run-gated bulk subsystem
-- **Version:** 1.2.1 - **Min Obsidian:** 1.13.0 - **Mobile:** supported
+- **Version:** see `manifest.json` - **Min Obsidian:** 1.13.0 - **Mobile:** supported
 
 ## Quick reference
 
@@ -53,7 +53,6 @@ Original briefs, kept after the fact. Each names its own kill criteria.
 - [SECURITY.md](../SECURITY.md) - security policy / reporting
 - [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md)
 - [e2e/README.md](../e2e/README.md) - e2e scenario list
-- [.bmad/project-context.md](../.bmad/project-context.md) - lean LLM-optimized rule digest
 
 ## Getting started (for an AI agent or new contributor)
 
@@ -64,4 +63,4 @@ Original briefs, kept after the fact. Each names its own kill criteria.
 
 ## How this set was generated
 
-BMad `document-project` workflow, initial scan, **deep** level (read critical `src/` files). Scan state: `docs/project-scan-report.json`. Focus areas: architecture & patterns, data safety, dev workflow & tests. Regenerate or deep-dive a specific area by re-running the `bmad-document-project` skill.
+BMad `document-project` workflow, initial scan, **deep** level (read critical `src/` files). Focus areas: architecture & patterns, data safety, dev workflow & tests. Regenerate or deep-dive a specific area by re-running the `bmad-document-project` skill.

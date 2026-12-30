@@ -28,6 +28,22 @@ describe('getMomentFormatHint', () => {
     expect(hint).toContain('Use "d" instead of "D"');
   });
 
+  it('matches a token only as a whole run of its letter', () => {
+    expect(getMomentFormatHint('YYYY')).toBe(
+      'Use "yyyy" instead of "YYYY" for year.',
+    );
+    expect(getMomentFormatHint('DD')).toBe(
+      'Use "dd" instead of "DD" for day of month.',
+    );
+    expect(getMomentFormatHint('YYY DDD')).toBeUndefined();
+    expect(getMomentFormatHint('DDD D')).toBe(
+      'Use "d" instead of "D" for day of month.',
+    );
+    expect(getMomentFormatHint('YYYYDDYY')).toBe(
+      'Use "yyyy" instead of "YYYY" for year. Use "yy" instead of "YY" for 2-digit year. Use "dd" instead of "DD" for day of month.',
+    );
+  });
+
   it('returns undefined for valid date-fns format', () => {
     const hint = getMomentFormatHint("yyyy-MM-dd'T'HH:mm");
     expect(hint).toBeUndefined();

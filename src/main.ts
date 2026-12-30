@@ -417,10 +417,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     const cached: Record<string, unknown> | undefined =
       this.app.metadataCache.getFileCache(file)?.frontmatter;
     const value = readTarget(cached, this.propertyPaths().updated).value as
-      | string
-      | number
-      | null
-      | undefined;
+      string | number | null | undefined;
     if ((value == null ? null : String(value)) !== owed.seen) return;
     // A note with no date (an empty one counts as none) has no lag to weigh.
     if (value) {
@@ -678,9 +675,9 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
                   // reason instead of pointing at a console that is empty in
                   // production (logError is a no-op there).
                   const err = result.error;
-                  if (
-                    !(err instanceof Error && err.name === 'YAMLParseError')
-                  ) {
+                  if (!(
+                    err instanceof Error && err.name === 'YAMLParseError'
+                  )) {
                     new Notice(
                       t(strings.notices.failedToUpdateWithReason, {
                         reason: errorToMessage(err),

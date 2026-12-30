@@ -392,7 +392,7 @@ Requirements:
 ## When these run
 
 **Locally, by hand, before a release - they are not part of CI.** The trade-off
-is deliberate (see `docs/superpowers/specs/2026-06-07-e2e-tests-design.md`): the
+is deliberate: the
 full UI-driven suite is most valuable when run consciously, where selector drift
 surfaces immediately and is fixed on the spot, rather than silently rotting in a
 pipeline.

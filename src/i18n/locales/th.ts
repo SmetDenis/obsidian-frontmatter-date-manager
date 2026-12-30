@@ -49,8 +49,7 @@ export const STRINGS_TH: Strings = {
       "ชื่อพร็อพเพอร์ตี้วันที่ในการตั้งค่าปลั๊กอินไม่ถูกต้อง แต่ละส่วนรอบ '>' ต้องมีชื่อ เช่น meta > updated",
     propertySkippedOnce:
       'Frontmatter Date Manager, {file}: {reason} วันที่อื่นยังเขียนตามปกติ ข้อความนี้แสดงครั้งเดียวต่อเซสชัน',
-    skippedParentNotGroup:
-      'ไม่ได้เขียน "{name}": "{parent}" มีค่าที่ไม่ใช่กลุ่ม',
+    skippedParentNotGroup: 'ไม่ได้เขียน "{name}": "{parent}" มีค่าที่ไม่ใช่กลุ่ม',
     skippedSharedGroup:
       'ไม่ได้เขียน "{name}": "{parent}" ใช้ร่วมกับพร็อพเพอร์ตี้อื่นผ่านการอ้างอิง YAML (& และ *) การเขียนลงไปจะเปลี่ยนทั้งสอง',
     skippedHoldsContainer:
@@ -69,11 +68,9 @@ export const STRINGS_TH: Strings = {
       'ปิดวันที่อัตโนมัติแล้ว ตอนนี้วันที่จะเปลี่ยนแปลงผ่านแถบคำสั่งและเครื่องมือแบบกลุ่มเท่านั้น',
     automaticDatesPausedForMinutes:
       'หยุดวันที่อัตโนมัติชั่วคราว {minutes} นาที จะกลับมาทำงานเองโดยอัตโนมัติ',
-    automaticDatesResumed:
-      'Frontmatter Date Manager: กลับมาใช้วันที่อัตโนมัติแล้ว',
+    automaticDatesResumed: 'Frontmatter Date Manager: กลับมาใช้วันที่อัตโนมัติแล้ว',
     nothingToPause: 'วันที่อัตโนมัติปิดอยู่ จึงไม่มีอะไรให้หยุดชั่วคราว',
-    automaticDatesOffSkipped:
-      'วันที่อัตโนมัติปิดอยู่ โน้ตนี้จึงไม่ได้รับการอัปเดต',
+    automaticDatesOffSkipped: 'วันที่อัตโนมัติปิดอยู่ โน้ตนี้จึงไม่ได้รับการอัปเดต',
     ignoredJustArrived:
       'โน้ตนี้เพิ่งมาถึงจากอุปกรณ์อื่น การเขียนวันที่ตอนนี้อาจทำให้ข้อความที่ยังพิมพ์อยู่ที่นั่นหายไป โปรดลองอีกครั้งในหนึ่งนาที',
     syncedNoteKeptDate:
@@ -100,8 +97,7 @@ export const STRINGS_TH: Strings = {
     skippedTableIntro: 'ข้าม {count} โน้ตและปล่อยไว้โดยไม่เปลี่ยนแปลง:',
     valuesWillNotBeWrittenIntro:
       'ค่าที่จะไม่ถูกเขียน: {count} ส่วนที่เหลือของแต่ละโน้ตจะถูกเขียน:',
-    valuesNotWrittenIntro:
-      'ค่าที่ไม่ได้เขียน: {count} ส่วนที่เหลือของแต่ละโน้ตถูกเขียนแล้ว:',
+    valuesNotWrittenIntro: 'ค่าที่ไม่ได้เขียน: {count} ส่วนที่เหลือของแต่ละโน้ตถูกเขียนแล้ว:',
     invalidPropertyNames:
       "ชื่อพร็อพเพอร์ตี้ไม่ถูกต้อง: {names} แต่ละส่วนรอบ '>' ต้องมีชื่อ - แก้ไขในการตั้งค่าปลั๊กอิน",
     skippedUnsavedChanges:
@@ -128,8 +124,7 @@ export const STRINGS_TH: Strings = {
         'ปลั๊กอินนี้เขียนวันที่สร้างและวันที่แก้ไขล่าสุดลงในคุณสมบัติของแต่ละโน้ตโดยตรง และตรวจจับการเปลี่ยนแปลงจริงด้วยการเปรียบเทียบเนื้อหา เพื่อให้วันที่ของคุณสะท้อนการแก้ไขจริง ไม่ใช่ผลข้างเคียงจากการซิงค์',
     },
     dates: {
-      enableNoneHint:
-        'เปิดวันที่อย่างน้อยหนึ่งรายการด้านบนเพื่อตั้งค่าปลั๊กอิน',
+      enableNoneHint: 'เปิดวันที่อย่างน้อยหนึ่งรายการด้านบนเพื่อตั้งค่าปลั๊กอิน',
       dotHint:
         "นี่คือพร็อพเพอร์ตี้เดียวที่มีจุดในชื่อ หากต้องการใส่ไว้ในกลุ่ม ให้ใช้ '>' แทน เช่น meta > updated",
       automatic: {
@@ -140,8 +135,7 @@ export const STRINGS_TH: Strings = {
       },
       created: {
         enableName: 'ติดตามวันที่สร้าง',
-        enableDesc:
-          'เพิ่มวันที่สร้างให้กับโน้ตที่ยังไม่มี วันที่นี้จะถูกเพิ่มเมื่อแก้ไขโน้ตครั้งแรก',
+        enableDesc: 'เพิ่มวันที่สร้างให้กับโน้ตที่ยังไม่มี วันที่นี้จะถูกเพิ่มเมื่อแก้ไขโน้ตครั้งแรก',
         propertyName: 'คุณสมบัติวันที่สร้าง',
         propertyDesc:
           "ชื่อคุณสมบัติที่บันทึกวันที่สร้าง หากต้องการใส่ไว้ในกลุ่ม ให้คั่นระดับด้วย '>' เช่น meta > created",
@@ -244,15 +238,13 @@ export const STRINGS_TH: Strings = {
       name: 'ไฟล์และโฟลเดอร์ที่จะข้าม',
       pageDesc: 'เลือกไฟล์หรือโฟลเดอร์ที่จะไม่ได้รับการอัปเดตวันที่อัตโนมัติ',
       ruleCount: 'กฎ: {count}',
-      descIntro:
-        'เลือกไฟล์หรือโฟลเดอร์ที่จะไม่แตะต้อง (ไม่มีการอัปเดตวันที่อัตโนมัติ) ',
+      descIntro: 'เลือกไฟล์หรือโฟลเดอร์ที่จะไม่แตะต้อง (ไม่มีการอัปเดตวันที่อัตโนมัติ) ',
       descOnePerLine: 'หนึ่งรูปแบบต่อบรรทัด บรรทัดที่ขึ้นต้นด้วย ',
       descCommentsAre: ' คือคอมเมนต์ ขึ้นต้นบรรทัดด้วย ',
       descAddBack: ' เพื่อเพิ่มเส้นทางกลับเข้ามา ',
       descLastWins: 'หากมีหลายบรรทัดที่ตรงกัน บรรทัดสุดท้ายจะมีผล',
       advancedSyntaxLink: 'ไวยากรณ์ขั้นสูง (สไตล์ gitignore)',
-      noRulesWarning:
-        'ไม่ได้ตั้งกฎไว้ โน้ตทั้งหมดจะได้รับการอัปเดตวันที่อัตโนมัติ',
+      noRulesWarning: 'ไม่ได้ตั้งกฎไว้ โน้ตทั้งหมดจะได้รับการอัปเดตวันที่อัตโนมัติ',
       placeholderExcludeFolder: '# ยกเว้นโฟลเดอร์',
       placeholderExcludeByPattern: '# ยกเว้นตามรูปแบบ',
       placeholderReinclude: '# เพิ่มไฟล์เฉพาะกลับเข้ามา',
@@ -281,10 +273,8 @@ export const STRINGS_TH: Strings = {
         wildcardDoubleStarDesc: 'อักขระใด ๆ รวมถึง / (ข้ามโฟลเดอร์)',
         wildcardQuestionDesc: 'อักขระเดียวพอดี',
         sectionWildcardExamples: 'ตัวอย่างไวลด์การ์ด',
-        wildcardExCanvasRootDesc:
-          'ไฟล์ที่ลงท้ายด้วย .canvas.md ที่รากของห้องนิรภัย',
-        wildcardExCanvasAnyDesc:
-          'ไฟล์ที่ลงท้ายด้วย .canvas.md ในโฟลเดอร์ใดก็ได้',
+        wildcardExCanvasRootDesc: 'ไฟล์ที่ลงท้ายด้วย .canvas.md ที่รากของห้องนิรภัย',
+        wildcardExCanvasAnyDesc: 'ไฟล์ที่ลงท้ายด้วย .canvas.md ในโฟลเดอร์ใดก็ได้',
         wildcardExDailyDesc: 'ไฟล์อย่าง daily/2024-01-01.md',
         wildcardExTwoCharDesc: 'ชื่อไฟล์สองอักขระใน notes/',
         sectionSpecificFiles: 'ไฟล์เฉพาะ',
@@ -310,8 +300,7 @@ export const STRINGS_TH: Strings = {
         allowlistExcludeEverythingDesc: 'ก่อนอื่น ยกเว้นทุกอย่าง',
         allowlistReincludeWantedDesc: 'จากนั้นเพิ่มกลับเฉพาะที่คุณต้องการ',
         allowlistReincludeAnotherDesc: 'เพิ่มอีกโฟลเดอร์กลับเข้ามา',
-        emptyNote:
-          'เมื่อช่องนี้ว่าง โน้ตทั้งหมดจะได้รับการอัปเดตวันที่อัตโนมัติ',
+        emptyNote: 'เมื่อช่องนี้ว่าง โน้ตทั้งหมดจะได้รับการอัปเดตวันที่อัตโนมัติ',
       },
     },
     inversions: {
@@ -400,8 +389,7 @@ export const STRINGS_TH: Strings = {
       autoUpdateNoteTitle: 'หมายเหตุเกี่ยวกับวันที่อัตโนมัติ:',
       autoUpdateNoteBody:
         'หากวันที่อัตโนมัติเปิดอยู่ วันที่ของไฟล์เองบนดิสก์อาจสะท้อนการแก้ไขของปลั๊กอินเองอยู่แล้ว ไม่ใช่วันที่ดั้งเดิม เพื่อผลลัพธ์ที่ดีที่สุด ใช้คุณสมบัตินี้ก่อนเปิดวันที่อัตโนมัติ หรือทันทีหลังติดตั้งปลั๊กอิน',
-      warningTitleCreatedUnreliable:
-        'วันที่สร้างไฟล์ไม่น่าเชื่อถือบนบางแพลตฟอร์ม',
+      warningTitleCreatedUnreliable: 'วันที่สร้างไฟล์ไม่น่าเชื่อถือบนบางแพลตฟอร์ม',
       warningTitlePlatformNote: 'หมายเหตุเกี่ยวกับแพลตฟอร์ม',
       platformMacWin: 'macOS / Windows',
       platformMacWinNote: 'วันที่สร้างไฟล์จริง',
@@ -415,8 +403,7 @@ export const STRINGS_TH: Strings = {
       platformUnreliable: 'ไม่น่าเชื่อถือ',
       platformLineName: '{name}: {prefix}',
       platformYourPlatformSuffix: ' (แพลตฟอร์มของคุณ)',
-      syncNoteLine1:
-        'ห้องนิรภัยที่ซิงค์: วันที่ของไฟล์อาจถูกรีเซ็ตโดยบริการซิงค์',
+      syncNoteLine1: 'ห้องนิรภัยที่ซิงค์: วันที่ของไฟล์อาจถูกรีเซ็ตโดยบริการซิงค์',
       syncNoteLine2: '(Obsidian Sync, iCloud, Dropbox, Git).',
       syncNoteLine3: 'วันที่แก้ไขล่าสุดมักน่าเชื่อถือกว่าวันที่สร้าง',
       recommendation: 'คำแนะนำ: ตรวจสอบผลลัพธ์หลังเรียกใช้ สำรองข้อมูลก่อน',
@@ -425,8 +412,7 @@ export const STRINGS_TH: Strings = {
       noPropertyConfigured:
         'ยังไม่ได้ตั้งชื่อคุณสมบัติสำหรับ: {missing} ตรวจสอบการตั้งค่าปลั๊กอิน',
       previewTitle: 'ตัวอย่าง: ตั้งวันที่',
-      noFilesNeedUpdating:
-        'ไม่มีไฟล์ที่ต้องอัปเดต ไฟล์ที่เข้าเงื่อนไขทั้งหมดมีวันที่ที่ร้องขอแล้ว',
+      noFilesNeedUpdating: 'ไม่มีไฟล์ที่ต้องอัปเดต ไฟล์ที่เข้าเงื่อนไขทั้งหมดมีวันที่ที่ร้องขอแล้ว',
       previewOverwriteWarning:
         'โหมดเขียนทับ: วันที่ที่มีอยู่จะถูกแทนที่ ไม่สามารถยกเลิกได้ สำรองข้อมูลก่อน',
       settingDates: 'กำลังตั้งวันที่…',
@@ -436,8 +422,7 @@ export const STRINGS_TH: Strings = {
     },
     rename: {
       configureTitle: 'เปลี่ยนชื่อคุณสมบัติ',
-      configureSubtitle:
-        'ย้ายค่าจากชื่อคุณสมบัติหนึ่งไปยังอีกชื่อในโน้ตทั้งหมด',
+      configureSubtitle: 'ย้ายค่าจากชื่อคุณสมบัติหนึ่งไปยังอีกชื่อในโน้ตทั้งหมด',
       validationEnterOld: 'ป้อนชื่อคุณสมบัติเดิมเพื่อดำเนินการต่อ',
       validationEnterNew: 'ป้อนชื่อคุณสมบัติใหม่เพื่อดำเนินการต่อ',
       validationMustDiffer: 'ชื่อคุณสมบัติเดิมและใหม่ต้องแตกต่างกัน',
@@ -455,8 +440,7 @@ export const STRINGS_TH: Strings = {
       conflictWarning:
         '{conflicts} โน้ตมีคุณสมบัติ "{newKey}" อยู่แล้ว ค่าที่มีอยู่จะถูกเขียนทับ',
       columnArrowNew: '→ {newKey}',
-      deleteWarning:
-        'คุณสมบัติเดิมจะถูกลบหลังการคัดลอก ไม่สามารถยกเลิกได้ สำรองข้อมูลก่อน',
+      deleteWarning: 'คุณสมบัติเดิมจะถูกลบหลังการคัดลอก ไม่สามารถยกเลิกได้ สำรองข้อมูลก่อน',
       renamingProperty: 'กำลังเปลี่ยนชื่อคุณสมบัติ…',
       renameStopped: 'หยุดการเปลี่ยนชื่อแล้ว',
       doneWithErrorsSubtitle: 'อัปเดต {processed} ไฟล์',
@@ -484,12 +468,10 @@ export const STRINGS_TH: Strings = {
         'ยังไม่มีอะไรให้แปลง {ambiguousCount} วันที่อ่านได้สองแบบและถูกปล่อยไว้ไม่เปลี่ยนแปลง เลือกลำดับวัน/เดือนด้านบนเพื่อแปลงพวกมัน',
       noChangeDefault:
         'ไม่มีไฟล์ที่ต้องจัดรูปแบบใหม่ วันที่ทั้งหมดอยู่ในรูปแบบเป้าหมายแล้ว หรือไม่สามารถแยกวิเคราะห์ได้',
-      errorWarningNoChange:
-        '{errorCount} ไฟล์มีวันที่ที่ไม่สามารถแยกวิเคราะห์ได้',
+      errorWarningNoChange: '{errorCount} ไฟล์มีวันที่ที่ไม่สามารถแยกวิเคราะห์ได้',
       errorWarningWillSkip:
         '{errorCount} ไฟล์มีวันที่ที่ไม่สามารถแยกวิเคราะห์ได้ ไฟล์เหล่านี้จะถูกข้าม',
-      checkNote:
-        'แถวที่ทำเครื่องหมาย [check] สามารถอ่านได้สองแบบ ยืนยันว่าวันที่ใหม่ดูถูกต้อง',
+      checkNote: 'แถวที่ทำเครื่องหมาย [check] สามารถอ่านได้สองแบบ ยืนยันว่าวันที่ใหม่ดูถูกต้อง',
       rewriteWarning:
         'การกระทำนี้เขียนทับค่าวันที่ที่มีอยู่ในตำแหน่งเดิม ไม่สามารถยกเลิกได้ สำรองข้อมูลก่อน',
       ambiguityName: 'วันที่ที่อ่านได้สองแบบ',
@@ -518,16 +500,12 @@ export const STRINGS_TH: Strings = {
       strategyName: 'วิธีแก้ไข',
       strategyDesc: 'เลือกวิธีแก้ไขวันที่',
       strategyOptionDisabled: 'ไม่ต้องแก้ไข (ตรวจสอบเท่านั้น)',
-      strategyOptionCreatedToUpdated:
-        'ตั้งวันที่สร้างให้เท่ากับวันที่แก้ไขล่าสุด',
-      strategyOptionUpdatedToCreated:
-        'ตั้งวันที่แก้ไขล่าสุดให้เท่ากับวันที่สร้าง',
+      strategyOptionCreatedToUpdated: 'ตั้งวันที่สร้างให้เท่ากับวันที่แก้ไขล่าสุด',
+      strategyOptionUpdatedToCreated: 'ตั้งวันที่แก้ไขล่าสุดให้เท่ากับวันที่สร้าง',
       strategyOptionMaxAll: 'ตั้งทั้งสองให้เป็นวันที่ล่าสุดที่สุด',
-      toleranceNote:
-        'กำลังละเว้นความต่างที่น้อยกว่า {tolerance} วินาที (ตั้งในการตั้งค่า)',
+      toleranceNote: 'กำลังละเว้นความต่างที่น้อยกว่า {tolerance} วินาที (ตั้งในการตั้งค่า)',
       columnDelta: 'Δ',
-      fixWarning:
-        'การกระทำนี้จะแก้ไข {count} โน้ต ไม่สามารถยกเลิกได้ สำรองข้อมูลก่อน',
+      fixWarning: 'การกระทำนี้จะแก้ไข {count} โน้ต ไม่สามารถยกเลิกได้ สำรองข้อมูลก่อน',
       fixingDates: 'กำลังแก้ไขวันที่…',
       stopped: 'หยุดการดำเนินการแบบกลุ่มแล้ว',
       fixedNotice: 'แก้ไข {processed} โน้ตแล้ว',

@@ -3,26 +3,19 @@ import eslintComments from '@eslint-community/eslint-plugin-eslint-comments';
 import globals from 'globals';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
-// This config is deliberately a STRICT SUPERSET of the Obsidian review bot:
-//   1. `...obsidianmd.configs.recommended` is the bot's exact ruleset, so
-//      `make lint` flags everything the bot would - including across e2e/,
-//      which is intentionally NOT excluded. Only genuinely un-lintable files
-//      (build scripts, the .mts runner config, tsconfig-excluded test/mock
-//      dirs) are ignored below.
-//   2. The `**/*.ts` block then promotes/adds rules the bot does not run, so
-//      local linting is at least as strict as the bot - never looser. One of
-//      those is `@eslint-community/eslint-comments/require-description`: the
-//      Obsidian review runs it (it is NOT part of obsidianmd's published
-//      ruleset, so a bare directive comment passed `make lint` locally yet
-//      failed review). Mirroring it here closes that gap.
+// For src/ this config is deliberately at least as strict as the Obsidian review bot:
+//   1. `...obsidianmd.configs.recommended` is the bot's ruleset. It treats e2e/ as
+//      test code and does not apply the rules about code running in Obsidian
+//      there; we follow it rather than list those rules by hand. Only genuinely
+//      un-lintable files (build scripts, the .mts runner config,
+//      tsconfig-excluded test/mock dirs) are ignored below.
+//   2. The `**/*.ts` block then promotes/adds rules the bot does not run.
 // Keep it that way: never weaken an obsidianmd rule here, and never add a
 // global that would hide a bot failure. Mocha's describe/it stay OUT of the
-// shared globals: the review lints e2e/ under its OWN config (no describe/it
-// globals, `no-undef` ON), so each spec MUST declare them inline with
-// `/* global describe, it */` or `no-undef` fails upstream - putting them in
-// this config would suppress that locally but not on review. That inline
-// directive, in turn, must carry a `-- <reason>` description to satisfy
-// require-description (above); a bare `/* global ... */` is now a lint error.
+// shared globals: each spec declares them inline with
+// `/* global describe, it -- <reason> */`, which also holds up if the review
+// lints e2e/ with `no-undef` on. The description is required by
+// require-description (below).
 // `defineConfig` (eslint core), not the deprecated `tseslint.config` wrapper -
 // typescript-eslint now recommends it and flags its own helper as deprecated.
 export default defineConfig(
@@ -54,12 +47,10 @@ export default defineConfig(
       // matching the Obsidian review's own require-description finding.
       '@eslint-community/eslint-comments/require-description': 'error',
 
-      // Mirror the Obsidian review SCANNER (not the published eslint-plugin):
-      // the scanner ignores this config and wraps the recommended ruleset with
+      // Mirror the Obsidian review SCANNER: it ignores this config and wraps the recommended ruleset with
       // a "this rule cannot be disabled" check, so an `eslint-disable
       // obsidianmd/<rule>` that passes a naive `make lint` still FAILS review
-      // with "Disabling 'obsidianmd/<rule>' is not allowed". Replicating it
-      // here keeps `make lint` a true superset of the scanner: you cannot
+      // with "Disabling 'obsidianmd/<rule>' is not allowed". You cannot
       // silence an obsidianmd finding by disabling it - fix the code instead.
       '@eslint-community/eslint-comments/no-restricted-disable': [
         'error',
@@ -84,6 +75,10 @@ export default defineConfig(
       // Promote warn -> error (clean output)
       '@typescript-eslint/no-unused-vars': ['error', { args: 'none' }],
       'no-self-compare': 'error',
+
+      // Off in the plugin's recommended set since 0.5.0, so the review no longer
+      // runs it; kept here because sentence case is this project's convention.
+      'obsidianmd/ui/sentence-case': ['error', { enforceCamelCaseLower: true }],
     },
   },
   {

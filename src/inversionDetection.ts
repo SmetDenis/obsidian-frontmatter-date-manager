@@ -1,8 +1,5 @@
 export type InversionFixStrategy =
-  | 'disabled'
-  | 'created-to-updated'
-  | 'updated-to-created'
-  | 'max-all';
+  'disabled' | 'created-to-updated' | 'updated-to-created' | 'max-all';
 
 export interface DateSources {
   created: Date;
