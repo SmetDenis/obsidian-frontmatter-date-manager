@@ -32,7 +32,13 @@ interface SetupOpts {
   // Obsidian's TextFileView sets while a buffer holds unsaved changes; a
   // non-boolean simulates API drift and drives the public fallback comparison.
   // `viewData` feeds that fallback (compared against `diskData`).
-  leaves?: Array<{ dirty?: unknown; viewData?: string; throwOnRead?: boolean }>;
+  leaves?: Array<{
+    dirty?: unknown;
+    viewData?: string;
+    throwOnRead?: boolean;
+    tableFocused?: boolean;
+    path?: string;
+  }>;
   // One entry per open Excalidraw view. Field shapes mirror the public members
   // of ExcalidrawView the guard reads through `unknown` casts; the sentinel
   // values simulate API drift, which must fail closed.
@@ -100,7 +106,13 @@ function setup(opts: SetupOpts = {}) {
   // reads (and getViewData for the public fallback).
   const openLeaves = (opts.leaves ?? []).map((spec) => {
     const view = Object.assign(new obsidian.MarkdownView(), {
-      file,
+      file: spec.path ? createTFile(spec.path) : file,
+      contentEl: {
+        querySelector: (selector: string) =>
+          spec.tableFocused && selector === '.cm-table-widget:focus-within'
+            ? {}
+            : null,
+      },
       getViewData: () => {
         if (spec.throwOnRead) throw new Error('buffer unreadable');
         return spec.viewData ?? '';
@@ -302,6 +314,55 @@ describe('handleFileChange', () => {
       // from the current mtime, so the guard falls through to the write. (The
       // write then re-arms lastPluginWriteMtime for the next self-trigger, so
       // the token's presence afterwards is a write artifact, not the guard's.)
+      expect(processFrontMatter).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('native table editing', () => {
+    it('waits across autosaves in a second pane and stamps once after focus leaves', async () => {
+      const cell = { dirty: false, tableFocused: true };
+      const { plugin, processFrontMatter, file, timers } = setup({
+        leaves: [{ dirty: false }, cell],
+      });
+
+      expect(await plugin.handleFileChange(file)).toEqual({
+        status: 'ok',
+        wrote: false,
+        deferred: true,
+      });
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(processFrontMatter).not.toHaveBeenCalled();
+      expect(timers.size).toBe(1);
+      expect(plugin.app.vault.read).toHaveBeenCalledTimes(1);
+
+      cell.tableFocused = false;
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(processFrontMatter).toHaveBeenCalledTimes(1);
+      expect(timers.size).toBe(0);
+    });
+
+    it('retains the manual request while automatic dates are off', async () => {
+      const cell = { dirty: false, tableFocused: true };
+      const { plugin, processFrontMatter, file } = setup({
+        settings: { enableAutoUpdate: false },
+        leaves: [cell],
+      });
+      await plugin.handleFileChange(file, 'manual');
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(processFrontMatter).not.toHaveBeenCalled();
+      cell.tableFocused = false;
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(processFrontMatter).toHaveBeenCalledTimes(1);
+    });
+
+    it('allows a write when the focused table belongs to another note', async () => {
+      const { plugin, processFrontMatter, file } = setup({
+        leaves: [
+          { dirty: false },
+          { dirty: false, tableFocused: true, path: 'other.md' },
+        ],
+      });
+      await plugin.handleFileChange(file);
       expect(processFrontMatter).toHaveBeenCalledTimes(1);
     });
   });

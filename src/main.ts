@@ -161,8 +161,8 @@ class NothingWritten extends Error {
 export type WorkOrigin = 'auto' | 'manual';
 
 // What blocked a write this pass.
-// - 'markdown': a Markdown editor buffer holds unsaved changes -> defer via
-//   the 2 s retry timer (Obsidian autosaves shortly after typing stops).
+// - 'markdown': a Markdown editor has unsaved changes or a focused table.
+//   Retry after autosave or when focus leaves the table.
 // - 'excalidraw-busy': the drawing is mid-save (saving/autosaving) -> also a
 //   short-lived state, so defer with the same timer rather than dropping: the
 //   in-flight save's own `modify` may already have been delivered, so waiting
@@ -1357,6 +1357,14 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     return views;
   }
 
+  // Even a frontmatter-only reload closes Obsidian's native cell editor
+  // after autosave has cleared dirty. Scope focus to this file's panes.
+  private hasFocusedTable(file: TFile): boolean {
+    return this.markdownViewsFor(file).some((view) =>
+      view.contentEl.querySelector('.cm-table-widget:focus-within'),
+    );
+  }
+
   // True when ANY editor view of this file holds unsaved changes. Obsidian's
   // TextFileView reacts to a vault write of its own file by 3-way-merging the
   // new content into the live buffer (fuzzy diff-match-patch) and showing
@@ -1468,8 +1476,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
   }
 
   // The single write-safety gate every write path consults. 'markdown' means a
-  // Markdown editor buffer of the file holds unsaved changes (defer via the
-  // 2 s retry - Obsidian's own autosave clears it shortly after typing stops).
+  // Markdown editor has unsaved changes or a table still has focus.
   // 'excalidraw' means an open drawing view is dirty/busy/unknown; callers
   // must DROP the pass without a retry timer: Excalidraw can stay dirty for
   // hours, and its own next save fires `modify`, which re-triggers the
@@ -1477,7 +1484,12 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
   // change stays detectable). Public because bulk writes (src/bulk/write.ts)
   // share it.
   async getWriteBlock(file: TFile): Promise<WriteBlock | null> {
-    if (await this.hasUnsavedEditorChanges(file)) return 'markdown';
+    if (
+      this.hasFocusedTable(file) ||
+      (await this.hasUnsavedEditorChanges(file))
+    ) {
+      return 'markdown';
+    }
     // Second layer (issue #22): a note known NOT to be a drawing never
     // consults Excalidraw views, so a future defect in the leaf scan cannot
     // silently stop dating ordinary notes again. 'unknown' (metadataCache
@@ -1877,9 +1889,8 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     // change must stay detectable.
     //
     // 'markdown' defers via one coalesced 2 s timer: Obsidian's own autosave
-    // clears `dirty` shortly after typing stops, so the deferral cannot starve
-    // - and a cap that eventually forced a write would reintroduce the merge,
-    // so there deliberately is none.
+    // clears `dirty` shortly after typing stops. A table can keep focus
+    // longer. Never force a write that would interrupt the editor.
     //
     // 'excalidraw-busy' (a save in flight) defers on the same timer - a
     // short-lived state, and the in-flight save's own `modify` may already
@@ -1897,7 +1908,7 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     if (block === 'markdown' || block === 'excalidraw-busy') {
       this.log(
         block === 'markdown'
-          ? 'Editor buffer has unsaved changes - deferring'
+          ? 'Markdown editor busy - deferring'
           : 'Excalidraw view is mid-save - deferring',
       );
       this.scheduleRetry(file, MODIFY_DEBOUNCE_MS, origin);
@@ -2277,7 +2288,17 @@ export default class FrontmatterDateManagerPlugin extends Plugin {
     if (this.modifyTimers.has(file.path)) return;
     const timer = window.setTimeout(() => {
       this.modifyTimers.delete(file.path);
-      void this.processFileWithLock(file, this.takePendingOrigin(file.path));
+      // A cell can stay focused indefinitely. Avoid reading and hashing
+      // the note on every retry while the editor is still active.
+      const pending = this.takePendingOrigin(file.path);
+      if (
+        (pending === 'manual' || this.automaticDatesAllowed()) &&
+        this.hasFocusedTable(file)
+      ) {
+        this.scheduleRetry(file, MODIFY_DEBOUNCE_MS, pending);
+        return;
+      }
+      void this.processFileWithLock(file, pending);
     }, delayMs);
     this.modifyTimers.set(file.path, timer);
   }

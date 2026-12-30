@@ -39,6 +39,7 @@ export class FileView {
 // assign `.file` (plus `dirty` / `getViewData` for the unsaved-changes guard)
 // to simulate an open editor leaf.
 export class MarkdownView extends FileView {
+  contentEl = { querySelector: () => null };
   dirty: any = false;
   getViewData(): string {
     return '';
